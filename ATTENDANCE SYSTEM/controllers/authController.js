@@ -626,12 +626,8 @@ const authController = {
         full_name: verification.full_name,
         role: verification.role,
         token: sessionToken,
-        auth_access_token: verification.role === 'Administrator'
-          ? null
-          : verification.auth_access_token || null,
-        auth_refresh_token: verification.role === 'Administrator'
-          ? null
-          : verification.auth_refresh_token || null,
+        auth_access_token: null,
+        auth_refresh_token: null,
         assignments: verification.assignments || [],
         section_name: verification.section_name || null,
         section_id: verification.section_id || null,

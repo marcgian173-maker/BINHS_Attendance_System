@@ -261,8 +261,6 @@
             user_id: data.user_id,
             email: data.email,
             token: data.token,
-            auth_access_token: data.auth_access_token || data.token,
-            auth_refresh_token: data.auth_refresh_token || null,
             session_activity_at: Date.now(),
             assignments: data.assignments || [],
             section_name: data.section_name || null,

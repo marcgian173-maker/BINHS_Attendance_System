@@ -38,16 +38,6 @@ if (isPrivilegedSupabaseKey(SUPABASE_KEY)) {
   throw new Error('[Supabase Config Error] SUPABASE_KEY must be a public/publishable key, not a secret or service-role key.');
 }
 
-function getPublicSupabaseConfig() {
-  if (!SUPABASE_URL || !SUPABASE_KEY || isPrivilegedSupabaseKey(SUPABASE_KEY)) {
-    throw new Error('Public Supabase configuration is unavailable or misconfigured.');
-  }
-  return {
-    url: SUPABASE_URL,
-    key: SUPABASE_KEY,
-  };
-}
-
 if (process.env.NODE_ENV === 'production') {
   let parsedUrl;
   try {
@@ -103,7 +93,6 @@ module.exports = {
   supabase,
   getAuthenticatedClient,
   createAuthClient,
-  getPublicSupabaseConfig,
   isPrivilegedSupabaseKey,
   SUPABASE_URL,
   SUPABASE_KEY,

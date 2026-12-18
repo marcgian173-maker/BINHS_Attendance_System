@@ -185,10 +185,9 @@
     return;
   }
 
-  window.setSupabaseAccessToken(ME.auth_access_token || ME.token, ME.auth_refresh_token);
   var verifySession;
-  var token = ME.auth_access_token || ME.token;
-  if (typeof token === 'string' && token.split('.').length === 2) {
+  var token = ME.token;
+  if (typeof token === 'string' && token) {
     var apiBase = (window.location.port === '5500' || window.location.port === '5501')
       ? 'http://localhost:3000'
       : '';
@@ -196,29 +195,7 @@
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + token
-      },
-      credentials: 'include'
-    }).then(function (response) {
-      return response.json().catch(function () { return {}; }).then(function (data) {
-        if (!response.ok || !data.ok || data.role !== 'Administrator') {
-          throw new Error('Administrator session is invalid.');
-        }
-        return data;
-      });
-    });
-  } else if (typeof token === 'string' && token.split('.').length === 3) {
-    verifySession = window.supabaseAuthFetch('/auth/v1/user').then(function (authUser) {
-      if (!authUser.id || (ME.auth_user_id && authUser.id !== ME.auth_user_id)) {
-        throw new Error('Administrator session is invalid.');
-      }
-      return authUser;
-    });
-  } else {
-    verifySession = fetch('api/auth.php?action=me', {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token,
         'X-Session-Token': token
       },
       credentials: 'include'
@@ -230,6 +207,8 @@
         return data;
       });
     });
+  } else {
+    verifySession = Promise.reject(new Error('Administrator session is invalid.'));
   }
 
   verifySession.then(function (verifiedProfile) {
@@ -559,8 +538,8 @@
     if (outLink) {
       outLink.addEventListener('click', function (ev) {
         ev.preventDefault();
-        var logoutPromise;
-        if (typeof ME.token === 'string' && ME.token.split('.').length === 2) {
+        var logoutPromise = Promise.resolve();
+        if (ME && ME.token) {
           var apiBase = (window.location.port === '5500' || window.location.port === '5501')
             ? 'http://localhost:3000'
             : '';
@@ -568,24 +547,13 @@
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'Authorization': 'Bearer ' + ME.token
-            },
-            credentials: 'include'
-          }).catch(function () { });
-        } else if (typeof ME.token === 'string' && ME.token.split('.').length === 3) {
-          logoutPromise = window.supabaseAuthFetch('/auth/v1/logout', { method: 'POST' }).catch(function () { });
-        } else {
-          logoutPromise = fetch('api/auth.php?action=logout', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + ME.token,
               'X-Session-Token': ME.token
             },
             credentials: 'include'
           }).catch(function () { });
         }
         logoutPromise.finally(function () {
-          window.setSupabaseAccessToken(null);
           localStorage.removeItem('att_user');
           localStorage.removeItem('att_timeout_notice');
           localStorage.removeItem('att_last_activity');

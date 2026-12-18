@@ -439,10 +439,6 @@
                   error: "Administrator sign-in requires email verification. Please try again."
                 };
               }
-              var authAccessToken = data.auth_access_token || data.token;
-              if (window.setSupabaseAccessToken && typeof authAccessToken === 'string' && authAccessToken.split('.').length === 3) {
-                window.setSupabaseAccessToken(authAccessToken, data.auth_refresh_token);
-              }
               var session = {
                 ok: true,
                 role: role,
@@ -450,8 +446,6 @@
                 email: data.email || null,
                 user_id: data.user_id,
                 token: data.token,
-                auth_access_token: data.auth_access_token || null,
-                auth_refresh_token: data.auth_refresh_token || null,
                 session_activity_at: Date.now(),
                 assignments: data.assignments || [],
                 section_name: data.section_name || null,
@@ -510,7 +504,6 @@
     err.classList.remove("show");
     sessionStorage.removeItem("att_user");
     sessionStorage.removeItem("att_mfa_pending");
-    if (window.setSupabaseAccessToken) window.setSupabaseAccessToken(null);
     var u = user.value.trim(),
       p = pass.value;
     if (!u) {

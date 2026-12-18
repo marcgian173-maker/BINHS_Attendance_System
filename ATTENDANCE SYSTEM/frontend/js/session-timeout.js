@@ -178,9 +178,6 @@
   }
 
   function clearLocalSession() {
-    if (typeof global.setSupabaseAccessToken === 'function') {
-      global.setSupabaseAccessToken(null);
-    }
     global.localStorage.removeItem('att_user');
     global.localStorage.removeItem(ACTIVITY_STORAGE_KEY);
     global.sessionStorage.removeItem('att_user');
@@ -229,26 +226,23 @@
     }
 
     var noticeDisplayed = showTimeoutNotice();
-    var config = global.SUPABASE_CONFIG || {};
-    if (sessionRole === 'Teacher' && session.auth_access_token &&
-        config.url && config.key) {
+    var token = session && session.token;
+    if (token) {
+      var apiBase = (global.location.port === '5500' || global.location.port === '5501')
+        ? 'http://localhost:3000'
+        : '';
       try {
-        global.fetch(config.url + '/auth/v1/logout', {
+        global.fetch(apiBase + '/api/auth/logout', {
           method: 'POST',
           headers: {
-            'apikey': config.key,
-            'Authorization': 'Bearer ' + session.auth_access_token,
+            'Authorization': 'Bearer ' + token,
+            'X-Session-Token': token,
             'Content-Type': 'application/json',
           },
+          credentials: 'include',
           keepalive: true,
-        }).then(function (response) {
-          if (!response.ok) throw new Error('Supabase sign-out returned HTTP ' + response.status + '.');
-        }).catch(function (error) {
-          console.warn('[Session Timeout] Supabase sign-out did not complete.', error);
-        });
-      } catch (error) {
-        console.warn('[Session Timeout] Supabase sign-out did not complete.', error);
-      }
+        }).catch(function () {});
+      } catch (error) {}
     }
 
     clearLocalSession();

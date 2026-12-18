@@ -8,7 +8,6 @@
  * Security: Strict CORS, Rate Limiting, Signed Session Tokens, RBAC
  */
 const path = require('path');
-const fs = require('fs');
 const APP_DIR = path.join(__dirname, 'ATTENDANCE SYSTEM');
 const BACKEND_DIR = path.join(APP_DIR, 'backend');
 const ROOT_ENV_PATH = path.join(__dirname, '.env');
@@ -21,7 +20,7 @@ const cors = require('cors');
 const rateLimit = require('express-rate-limit');
 
 const apiRoutes = require(path.join(BACKEND_DIR, 'routes', 'apiRoutes'));
-const { supabase, getPublicSupabaseConfig } = require(path.join(BACKEND_DIR, 'config', 'supabase'));
+const { supabase } = require(path.join(BACKEND_DIR, 'config', 'supabase'));
 const { notFoundHandler, errorHandler } = require(path.join(BACKEND_DIR, 'middleware', 'errorHandler'));
 
 function validateProductionEnvironment() {
@@ -185,22 +184,6 @@ if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test') {
 
 // Serve static frontend assets (css, js, images)
 app.use('/css', express.static(path.join(FRONTEND_DIR, 'css')));
-app.get('/js/supabase-config.js', (req, res, next) => {
-  fs.readFile(path.join(FRONTEND_DIR, 'js', 'supabase-config.js'), 'utf8', (err, clientScript) => {
-    if (err) return next(err);
-    let publicConfig;
-    try {
-      publicConfig = JSON.stringify(getPublicSupabaseConfig());
-    } catch (configErr) {
-      return res.status(500).type('application/javascript').set('Cache-Control', 'no-store')
-        .send('console.error("[Supabase Config Error] Public Supabase configuration is unavailable.");');
-    }
-    res
-      .type('application/javascript')
-      .set('Cache-Control', 'no-store')
-      .send(`window.SUPABASE_CONFIG = ${publicConfig};\n${clientScript}`);
-  });
-});
 app.use('/js', express.static(path.join(FRONTEND_DIR, 'js')));
 app.use('/images', express.static(path.join(FRONTEND_DIR, 'images')));
 
@@ -248,18 +231,6 @@ app.get(['/reset-password', '/reset-password.html'], (req, res) => {
 app.use('/api', (req, res, next) => {
   req.rateLimiters = { authLimiter, scanLimiter, apiLimiter };
   next();
-});
-app.get('/api/public-config', apiLimiter, (req, res) => {
-  try {
-    return res
-      .set('Cache-Control', 'no-store')
-      .json(getPublicSupabaseConfig());
-  } catch (_err) {
-    return res
-      .status(500)
-      .set('Cache-Control', 'no-store')
-      .json({ error: 'Public Supabase configuration is unavailable.' });
-  }
 });
 app.use('/api', apiLimiter, apiRoutes);
 

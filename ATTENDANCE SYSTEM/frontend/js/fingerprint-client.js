@@ -52,24 +52,16 @@
 
     return sendRequest(headers).then(function (first) {
       if (first.response.ok) return first.data;
-      if (first.response.status !== 401 || typeof window.supabaseAuthFetch !== 'function') {
-        throw new Error(first.data.error || 'Fingerprint request failed (' + first.response.status + ').');
-      }
-      return window.supabaseAuthFetch('/auth/v1/user').then(function () {
-        var refreshed = {};
-        try {
-          refreshed = JSON.parse(localStorage.getItem('att_user') || '{}');
-        } catch (e) {}
-        var retryHeaders = Object.assign({}, headers);
-        var refreshedToken = refreshed.auth_access_token || refreshed.token;
-        if (refreshedToken) retryHeaders.Authorization = 'Bearer ' + refreshedToken;
-        return sendRequest(retryHeaders);
-      }).then(function (retry) {
-        if (!retry.response.ok) {
-          throw new Error(retry.data.error || 'Your session expired. Sign in again.');
+      if (first.response.status === 401) {
+        if (first.data && first.data.code === 'SESSION_TIMEOUT' && global.attendanceSessionTimeout) {
+          global.attendanceSessionTimeout.handleServerTimeout();
+        } else {
+          localStorage.removeItem('att_user');
+          sessionStorage.clear();
+          global.location.href = 'login.html';
         }
-        return retry.data;
-      });
+      }
+      throw new Error(first.data.error || 'Fingerprint request failed (' + first.response.status + ').');
     });
   };
 

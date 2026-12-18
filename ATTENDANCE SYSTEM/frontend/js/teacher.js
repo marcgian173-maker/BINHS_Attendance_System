@@ -105,46 +105,34 @@
     return;
   }
 
-  if (typeof window.setSupabaseAccessToken === 'function') {
-    window.setSupabaseAccessToken(AUTH.auth_access_token || AUTH.token, AUTH.auth_refresh_token);
-  }
-
   function verifyTeacherSession() {
-    var token = AUTH.token || AUTH.auth_access_token;
-    if (typeof token === 'string' && token.split('.').length === 2) {
-      var apiBase = (window.location.port === '5500' || window.location.port === '5501')
-        ? 'http://localhost:3000'
-        : '';
-      return fetch(apiBase + '/api/auth/me', {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + token,
-          'X-Session-Token': token
-        },
-        credentials: 'include'
-      }).then(function (response) {
-        return response.json().catch(function () { return {}; }).then(function (data) {
-          if (response.status === 401 && data.code === 'SESSION_TIMEOUT' && window.attendanceSessionTimeout) {
-            window.attendanceSessionTimeout.handleServerTimeout();
-            throw new Error('Session expired.');
-          }
-          if (!response.ok || !data.ok || normalizeRole(data.role) !== 'Teacher') {
-            throw new Error('Teacher session is invalid.');
-          }
-          return data;
-        });
-      });
+    var token = AUTH && AUTH.token;
+    if (typeof token !== 'string' || !token) {
+      return Promise.reject(new Error('Teacher session is invalid.'));
     }
-    if (typeof token === 'string' && token.split('.').length === 3 && typeof window.supabaseAuthFetch === 'function') {
-      return window.supabaseAuthFetch('/auth/v1/user').then(function (authUser) {
-        if (!authUser || !authUser.id || (AUTH.auth_user_id && authUser.id !== AUTH.auth_user_id)) {
+    var apiBase = (window.location.port === '5500' || window.location.port === '5501')
+      ? 'http://localhost:3000'
+      : '';
+    return fetch(apiBase + '/api/auth/me', {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token,
+        'X-Session-Token': token
+      },
+      credentials: 'include'
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (response.status === 401 && data.code === 'SESSION_TIMEOUT' && window.attendanceSessionTimeout) {
+          window.attendanceSessionTimeout.handleServerTimeout();
+          throw new Error('Session expired.');
+        }
+        if (!response.ok || !data.ok || normalizeRole(data.role) !== 'Teacher') {
           throw new Error('Teacher session is invalid.');
         }
-        return authUser;
+        return data;
       });
-    }
-    return Promise.resolve(AUTH);
+    });
   }
 
   // Update header display
@@ -505,25 +493,20 @@
   if (outLink) {
     outLink.addEventListener('click', function (ev) {
       ev.preventDefault();
-      var logoutPromise;
-      var token = AUTH ? (AUTH.auth_access_token || AUTH.token) : '';
-      if (typeof token === 'string' && token.split('.').length === 2) {
-        logoutPromise = fetch('/api/auth/logout', {
+      var logoutPromise = Promise.resolve();
+      var token = AUTH ? AUTH.token : '';
+      if (typeof token === 'string' && token) {
+        var apiBase = (window.location.port === '5500' || window.location.port === '5501')
+          ? 'http://localhost:3000'
+          : '';
+        logoutPromise = fetch(apiBase + '/api/auth/logout', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + token
+            'Authorization': 'Bearer ' + token,
+            'X-Session-Token': token
           },
           credentials: 'include'
-        }).catch(function () { });
-      } else if (typeof token === 'string' && token.split('.').length === 3) {
-        logoutPromise = window.supabaseAuthFetch
-          ? window.supabaseAuthFetch('/auth/v1/logout', { method: 'POST' }).catch(function () { })
-          : Promise.resolve();
-      } else {
-        logoutPromise = fetch('api/auth.php?action=logout', {
-          method: 'POST',
-          headers: { 'X-Session-Token': token }
         }).catch(function () { });
       }
       logoutPromise.finally(function () {
@@ -4484,18 +4467,6 @@
 
     return sendRequest(getCameraAuthToken()).then(function (first) {
       if (first.res.ok) return first.data;
-      if (first.res.status === 401 && typeof window.supabaseAuthFetch === 'function') {
-        return window.supabaseAuthFetch('/auth/v1/user').then(function () {
-          return sendRequest(getCameraAuthToken());
-        }).then(function (retry) {
-          if (!retry.res.ok) {
-            var retryErr = new Error(retry.data.error || ('Camera request failed (' + retry.res.status + ').'));
-            retryErr.status = retry.res.status;
-            throw retryErr;
-          }
-          return retry.data;
-        });
-      }
       var err = new Error(first.data.error || ('Camera request failed (' + first.res.status + ').'));
       err.status = first.res.status;
       throw err;
@@ -5666,7 +5637,6 @@
       }
     });
   }).catch(function () {
-    if (window.setSupabaseAccessToken) window.setSupabaseAccessToken(null);
     localStorage.removeItem('att_user');
     localStorage.removeItem('att_timeout_notice');
     sessionStorage.removeItem('att_user');
