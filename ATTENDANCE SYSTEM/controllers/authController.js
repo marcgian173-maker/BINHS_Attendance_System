@@ -1,8 +1,4 @@
-/**
- * server/controllers/authController.js
- * User authentication and session verification using Express + Supabase.
- * Secured with bcrypt hashing and HMAC signed session tokens.
- */
+// Controller module: handles requests, validates input, and sends responses for this feature.
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const { supabase, createAuthClient } = require('../backend/config/supabase');
@@ -19,6 +15,10 @@ const {
 } = require('../backend/middleware/auth');
 const { SESSION_IDLE_TIMEOUT_MS } = authStateService;
 
+
+
+
+// Runs the normalize role operation.
 function normalizeRole(role) {
   const value = String(role || '').trim().toLowerCase();
   if (value === 'administrator' || value === 'admin') return 'Administrator';
@@ -26,6 +26,9 @@ function normalizeRole(role) {
   return null;
 }
 
+
+
+// Runs the mfa challenge response operation.
 function mfaChallengeResponse(challenge, role) {
   if (role === 'Administrator') {
     return {
@@ -37,6 +40,9 @@ function mfaChallengeResponse(challenge, role) {
   return { ok: true, ...challenge };
 }
 
+
+
+// Runs the strip surrounding quotes operation.
 function stripSurroundingQuotes(value) {
   const cleanValue = String(value || '').trim();
   if (cleanValue.length >= 2 &&
@@ -47,6 +53,9 @@ function stripSurroundingQuotes(value) {
   return cleanValue;
 }
 
+
+
+// Runs the get configured admin identifiers operation.
 function getConfiguredAdminIdentifiers() {
   return String(process.env.ADMIN_IDENTIFIERS || '')
     .trim()
@@ -55,12 +64,19 @@ function getConfiguredAdminIdentifiers() {
     .filter(Boolean);
 }
 
+
+
+// Runs the is configured admin identifier operation.
 function isConfiguredAdminIdentifier(identifier) {
   const normalizedIdentifier = String(identifier || '').trim().toLowerCase();
   return getConfiguredAdminIdentifiers()
     .some((configuredIdentifier) => configuredIdentifier.toLowerCase() === normalizedIdentifier);
 }
 
+
+
+
+// Runs the has configured admin password operation.
 function hasConfiguredAdminPassword(password) {
   const configuredPassword = stripSurroundingQuotes(process.env.ADMIN_PASSWORD || '');
   if (!configuredPassword || typeof password !== 'string') return false;
@@ -69,6 +85,9 @@ function hasConfiguredAdminPassword(password) {
   return submitted.length === expected.length && crypto.timingSafeEqual(submitted, expected);
 }
 
+
+
+// Runs the resolve configured admin email operation.
 function resolveConfiguredAdminEmail(identifier) {
   const normalizedIdentifier = String(identifier || '').trim().toLowerCase();
   const configuredIdentifiers = getConfiguredAdminIdentifiers();
@@ -81,6 +100,9 @@ function resolveConfiguredAdminEmail(identifier) {
   return email.includes('@') ? email : null;
 }
 
+
+
+// Runs the log authentication operation.
 function logAuthentication({ user, identifier, role, action, result, details, req }) {
   const displayName = user && String(user.full_name || '').trim();
   const fallbackIdentifier = String(identifier || '').includes('@')
@@ -107,10 +129,17 @@ const LOGIN_WINDOW_SECONDS = 60;
 const PREVIOUS_PASSWORD_ERROR =
   'This password was already changed. You can no longer log in with it. Please use your new password, or use Forgot password to reset it.';
 
+
+
+// Runs the get client ip operation.
 function getClientIp(req) {
   return String(req.ip || req.socket && req.socket.remoteAddress || 'unknown');
 }
 
+
+
+
+// Runs the consume login rate limits operation.
 async function consumeLoginRateLimits(identifier, req) {
   const ipResult = await authStateService.consumeRateLimit(
     'login-ip',
@@ -134,6 +163,10 @@ async function consumeLoginRateLimits(identifier, req) {
   };
 }
 
+
+
+
+// Runs the clear login lockouts operation.
 async function clearLoginLockouts(identifier, user) {
   const subjects = new Set([
     identifier,
@@ -147,6 +180,9 @@ async function clearLoginLockouts(identifier, user) {
   ])));
 }
 
+
+
+// Runs the apply auth rate limits operation.
 async function applyAuthRateLimits(action, req, accountSubject, limits) {
   const ipResult = await authStateService.consumeRateLimit(
     `${action}-ip`,
@@ -170,6 +206,9 @@ async function applyAuthRateLimits(action, req, accountSubject, limits) {
   };
 }
 
+
+
+// Runs the get safe email error code operation.
 function getSafeEmailErrorCode(error) {
   const allowedCodes = new Set([
     'EMAIL_NOT_CONFIGURED',
@@ -182,6 +221,9 @@ function getSafeEmailErrorCode(error) {
     : 'EMAIL_DELIVERY_FAILED';
 }
 
+
+
+// Runs the mask email for log operation.
 function maskEmailForLog(email) {
   const value = String(email || '').trim();
   const atIndex = value.lastIndexOf('@');
@@ -189,11 +231,17 @@ function maskEmailForLog(email) {
   return `${value.charAt(0)}***@${value.slice(atIndex + 1)}`;
 }
 
+
+
+// Runs the get safe error code operation.
 function getSafeErrorCode(error) {
   const code = String(error && error.code || '').toUpperCase();
   return /^[A-Z0-9_]{1,40}$/.test(code) ? code : 'unknown';
 }
 
+
+
+// Runs the log password reset stage operation.
 function logPasswordResetStage(stage, email, details = {}) {
   console.info(`[Auth] Password reset ${stage}.`, {
     recipient: maskEmailForLog(email),
@@ -201,6 +249,9 @@ function logPasswordResetStage(stage, email, details = {}) {
   });
 }
 
+
+
+// Runs the log email failure operation.
 function logEmailFailure(context, error, recipient) {
   const cause = error && error.cause;
   const allowedCommands = new Set([
@@ -245,6 +296,9 @@ function logEmailFailure(context, error, recipient) {
   });
 }
 
+
+
+// Runs the is active teacher operation.
 function isActiveTeacher(user) {
   return Boolean(user) &&
     normalizeRole(user.role) === 'Teacher' &&
@@ -254,6 +308,10 @@ function isActiveTeacher(user) {
     user.is_active !== 0;
 }
 
+
+
+
+// Runs the build reset link operation.
 function buildResetLink(req, token) {
   const configuredBaseUrl = String(process.env.PUBLIC_BASE_URL || '').trim();
   const fallbackOrigin = `${req.protocol}://${req.get('host')}`;
@@ -270,9 +328,7 @@ function buildResetLink(req, token) {
 }
 
 const authController = {
-  /**
-   * Status check for account lockout (prevents bypass on refresh / new tab)
-   */
+
   async lockoutStatus(req, res, next) {
     try {
       const { identifier } = req.query;
@@ -301,9 +357,7 @@ const authController = {
     }
   },
 
-  /**
-   * User login handler (supports username or email)
-   */
+
   async login(req, res, next) {
     try {
       const { username, password, email } = req.body || {};
@@ -348,6 +402,7 @@ const authController = {
           remainingAttempts
         });
       };
+
 
       if (configuredAdminIdentifier) {
         if (!hasConfiguredAdminPassword(password)) {
@@ -473,6 +528,7 @@ const authController = {
         return handleFailedAuth('Invalid email or password.', user);
       }
 
+
       if (passwordHistoryService.isSha256Hash(user.password_hash)) {
         try {
           const upgradedHash = await bcrypt.hash(password, 10);
@@ -508,7 +564,7 @@ const authController = {
             authRefreshToken = data.session.refresh_token || null;
           }
         } catch (_authError) {
-          // The verified profile hash remains authoritative when Auth is not synchronized.
+
         }
       }
 
@@ -567,6 +623,7 @@ const authController = {
       next(err);
     }
   },
+
 
   async verifyOtp(req, res, next) {
     try {
@@ -639,6 +696,7 @@ const authController = {
     }
   },
 
+
   async resendOtp(req, res, next) {
     try {
       const { mfa_ticket: ticket } = req.body || {};
@@ -671,6 +729,7 @@ const authController = {
       next(error);
     }
   },
+
 
   async forgotPassword(req, res, next) {
     const genericResponse = {
@@ -772,6 +831,7 @@ const authController = {
     }
   },
 
+
   async validateResetToken(req, res, next) {
     try {
       const token = String(req.body && req.body.token || '');
@@ -797,9 +857,7 @@ const authController = {
     }
   },
 
-  /**
-   * Get current authenticated user profile and class assignments
-   */
+
   async me(req, res, next) {
     try {
       if (!req.user) {
@@ -849,9 +907,7 @@ const authController = {
     }
   },
 
-  /**
-   * Logout handler
-   */
+
   async logout(req, res, next) {
     try {
       const token = extractToken(req);
@@ -872,6 +928,7 @@ const authController = {
     }
   },
 
+
   async activity(req, res, next) {
     try {
       if (!req.user || !req.user.session_id) {
@@ -888,9 +945,7 @@ const authController = {
     }
   },
 
-  /**
-   * Secure password reset with bcrypt hashing (Teacher-only)
-   */
+
   async resetPassword(req, res, next) {
     try {
       const { token, password } = req.body || {};

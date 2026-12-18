@@ -1,3 +1,4 @@
+// Service module: contains reusable business logic and data operations for the attendance system.
 const { getFingerprintSupabase } = require('../config/fingerprintSupabase');
 const { excludeArchived } = require('../utils/archiveHelpers');
 const MAX_SENSOR_SLOTS = 127;
@@ -12,10 +13,16 @@ let fingerprintLookupGeneration = 0;
 const teacherSectionCache = new Map();
 const TEACHER_SECTION_CACHE_TTL_MS = 30 * 1000;
 
+
+
+// Runs the fingerprint slot key operation.
 function fingerprintSlotKey(deviceId, sensorSlot) {
   return String(deviceId) + ':' + String(sensorSlot);
 }
 
+
+
+// Runs the load all rows operation.
 async function loadAllRows(query) {
   const rows = [];
   for (let offset = 0; ; offset += 500) {
@@ -26,6 +33,9 @@ async function loadAllRows(query) {
   }
 }
 
+
+
+// Runs the load fingerprint lookup operation.
 async function loadFingerprintLookup() {
   if (fingerprintLookup &&
       Date.now() - fingerprintLookupLoadedAt < FINGERPRINT_LOOKUP_TTL_MS) {
@@ -84,6 +94,9 @@ async function loadFingerprintLookup() {
   }
 }
 
+
+
+// Runs the invalidate fingerprint lookup operation.
 function invalidateFingerprintLookup() {
   fingerprintLookupGeneration++;
   fingerprintLookup = null;
@@ -92,11 +105,17 @@ function invalidateFingerprintLookup() {
   fingerprintLookupPromise = null;
 }
 
+
+
+// Runs the is device online operation.
 function isDeviceOnline(lastSeenAt, now = Date.now()) {
   const lastSeen = Date.parse(lastSeenAt);
   return Number.isFinite(lastSeen) && now - lastSeen >= 0 && now - lastSeen <= DEVICE_ONLINE_WINDOW_MS;
 }
 
+
+
+// Runs the http error operation.
 function httpError(status, message) {
   const error = new Error(message);
   error.status = status;

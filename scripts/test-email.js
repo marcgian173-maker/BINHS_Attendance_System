@@ -1,5 +1,13 @@
 #!/usr/bin/env node
+// Email test script: sends a sample message to verify the configured email service.
+
 'use strict';
+
+
+
+
+
+
 
 const SAFE_ERROR_CODES = new Set([
   'EAUTH',
@@ -73,6 +81,9 @@ const CONFIGURATION_REASONS = new Map([
   ],
 ]);
 
+
+
+// Runs the get error details operation.
 function getErrorDetails(error) {
   const cause = error && error.cause;
   const code = [error && error.code, cause && cause.code]
@@ -92,6 +103,9 @@ function getErrorDetails(error) {
   };
 }
 
+
+
+// Runs the get reason operation.
 function getReason(error, provider, recipientVariable, details) {
   if (recipientVariable === 'none') {
     return 'Recipient missing: set TEST_EMAIL or ADMIN_OTP_EMAIL in the local environment.';
@@ -134,6 +148,9 @@ function getReason(error, provider, recipientVariable, details) {
   return 'Unexpected email delivery failure; check the provider configuration and server logs.';
 }
 
+
+
+// Runs the get stack location operation.
 function getStackLocation(error, pathModule) {
   const stack = String(error && error.stack || '');
   const lines = stack.split(/\r?\n/).slice(1);
@@ -146,6 +163,9 @@ function getStackLocation(error, pathModule) {
   return 'location unavailable';
 }
 
+
+
+// Runs the print failure operation.
 function printFailure(error, provider, recipientVariable, pathModule, unexpected = false) {
   const details = getErrorDetails(error);
   const reason = getReason(error, provider, recipientVariable, details);
@@ -161,6 +181,9 @@ function printFailure(error, provider, recipientVariable, pathModule, unexpected
   process.exitCode = 1;
 }
 
+
+
+// Runs the main operation.
 async function main() {
   let provider = 'none';
   let recipientVariable = 'none';

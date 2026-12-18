@@ -1,7 +1,5 @@
-/**
- * server/middleware/errorHandler.js
- * Centralized error handler and 404 handler for Express.
- */
+// Middleware: checks requests before they reach the protected application logic.
+// Runs the redact url for log operation.
 function redactUrlForLog(rawUrl) {
   return String(rawUrl || '').replace(
     /([?&](?:token|stream_token|device_key|ticket|key|password)=)[^&]*/gi,
@@ -9,17 +7,23 @@ function redactUrlForLog(rawUrl) {
   );
 }
 
+
+
+
+// Runs the not found handler operation.
 function notFoundHandler(req, res, next) {
-  // If request is looking for an API route
   if (req.path.startsWith('/api')) {
     return res.status(404).json({
       error: `API route not found: ${req.method} ${req.path}`,
     });
   }
-  // Otherwise redirect to root / login
   res.redirect('/login');
 }
 
+
+
+
+// Runs the error handler operation.
 function errorHandler(err, req, res, next) {
   const requestAborted = Boolean(
     req.aborted ||

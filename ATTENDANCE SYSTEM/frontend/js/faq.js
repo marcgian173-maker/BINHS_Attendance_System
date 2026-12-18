@@ -1,5 +1,7 @@
+// Browser module: handles faq page behavior and communicates with backend APIs.
 (function () {
   'use strict';
+
 
   var FAQ_CATEGORIES = [
     {
@@ -170,6 +172,8 @@
     }
   ];
 
+
+  // Runs the escape html operation.
   function escapeHtml(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -180,6 +184,9 @@
   var searchQuery = '';
   var allExpanded = false;
 
+
+
+  // Runs the render faq list operation.
   function renderFaqList() {
     var listEl = document.getElementById('faq-content-list');
     if (!listEl) return;
@@ -253,6 +260,9 @@
     }
   }
 
+
+
+  // Runs the init faq dialog operation.
   function initFaqDialog() {
     if (document.getElementById('faq-dlg')) return;
 
@@ -307,10 +317,9 @@
 
     document.body.appendChild(dlg);
 
-    // Initial render
     renderFaqList();
 
-    // Event: Search Input
+
     var searchInput = dlg.querySelector('#faq-search-input');
     var clearBtn = dlg.querySelector('#faq-search-clear');
     if (searchInput) {
@@ -333,7 +342,7 @@
       });
     }
 
-    // Event: Category Tabs
+
     dlg.addEventListener('click', function (ev) {
       var menuToggle = ev.target.closest('.faq-category-menu-toggle');
       if (menuToggle) {
@@ -365,7 +374,6 @@
         return;
       }
 
-      // Event: Expand / Collapse All
       var toggleBtn = ev.target.closest('#faq-expand-toggle');
       if (toggleBtn) {
         allExpanded = !allExpanded;
@@ -376,7 +384,6 @@
         return;
       }
 
-      // Event: Close Button
       var closeBtn = ev.target.closest('[data-faq-close]');
       if (closeBtn) {
         dlg.close();
@@ -384,7 +391,7 @@
       }
     });
 
-    // Event: Click Backdrop to close
+
     dlg.addEventListener('click', function (e) {
       var rect = dlg.getBoundingClientRect();
       var isInDialog = (rect.top <= e.clientY && e.clientY <= rect.top + rect.height &&
@@ -393,6 +400,8 @@
     });
   }
 
+
+  // Runs the open faq dialog operation.
   function openFaqDialog() {
     initFaqDialog();
     var dlg = document.getElementById('faq-dlg');
@@ -405,7 +414,7 @@
     }
   }
 
-  // Delegated click on any #faq-btn or [data-open-faq]
+
   document.addEventListener('click', function (ev) {
     var trigger = ev.target.closest('#faq-btn, [data-open-faq]');
     if (trigger) {
@@ -414,6 +423,5 @@
     }
   });
 
-  // Export to window
   window.openFaqDialog = openFaqDialog;
 })();

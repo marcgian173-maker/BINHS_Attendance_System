@@ -1,4 +1,6 @@
+<!-- Kiosk page: presents the interface and loads its browser-side behavior. -->
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -7,12 +9,15 @@
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-  <main class="kiosk-redirect" role="status" aria-live="polite">
+
+<!-- Main content: holds the active page or dashboard view. -->
+<main class="kiosk-redirect" role="status" aria-live="polite">
     <h1>Opening the attendance terminal…</h1>
     <p>Your teacher sign-in session will be preserved.</p>
     <a id="kiosk-redirect-link" href="teacher.html">Continue to Teacher Portal</a>
   </main>
   <script>
+    // Preserve a valid numeric assignment_id query parameter when redirecting to the teacher portal kiosk
     (function () {
       var params = new URLSearchParams(window.location.search);
       var target = 'teacher.html?start_kiosk=1';

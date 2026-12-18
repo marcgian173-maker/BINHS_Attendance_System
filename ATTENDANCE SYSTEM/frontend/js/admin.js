@@ -1,7 +1,8 @@
+// Browser module: handles admin page behavior and communicates with backend APIs.
 (function () {
   'use strict';
 
-  /* ---- DOM & String Helpers ---- */
+
   var $ = function (s) { return document.querySelector(s); };
   var e = function (s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -12,16 +13,16 @@
   var dstr = function (d) { return PHT.getPhilippineDate(d); };
   var TODAY = PHT.getPhilippineDate();
 
-  /* ---- School Year Helper (Real-time Dynamic Academic Year) ---- */
+
   var getCurrentSchoolYear = function (d) {
     var date = PHT.getPhilippineDate(d || new Date()).split('-');
     var year = parseInt(date[0], 10);
-    var month = parseInt(date[1], 10) - 1; // 0 = Jan, 4 = May, 5 = June
-    // DepEd academic calendar begins in June (month index 5); May and earlier belongs to previous SY
+    var month = parseInt(date[1], 10) - 1;
+
     return (month >= 5) ? (year + '-' + (year + 1)) : ((year - 1) + '-' + year);
   };
 
-  /* ---- Time Formatting Helpers (12-Hour Format) ---- */
+
   var formatTime12 = function (timeStr) {
     if (!timeStr || typeof timeStr !== 'string') return timeStr || '';
     var s = timeStr.trim();
@@ -62,6 +63,7 @@
     return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3] || 0);
   };
 
+  // Runs the validate schedule values operation.
   function validateScheduleValues(schedule) {
     if (!schedule.day) return 'Select at least one scheduled day (Monday to Sunday).';
     var start = scheduleTimeToSeconds(schedule.start_time);
@@ -77,6 +79,7 @@
     return null;
   }
 
+  // Runs the validate manual attendance time operation.
   function validateManualAttendanceTime(assignment, attDate, rawTimeIn, status) {
     if (!assignment) return null;
     var subjectLabel = assignment.subject_name ? '"' + assignment.subject_name + '"' : 'this class';
@@ -105,7 +108,8 @@
     return null;
   }
 
-  /* ---- Email Validation Helper ---- */
+
+  // Runs the validate email format operation.
   function validateEmailFormat(email) {
     if (!email || typeof email !== 'string') {
       return { valid: false, error: 'Email Address is required.' };
@@ -169,7 +173,7 @@
     return { valid: true, email: cleaned.toLowerCase() };
   }
 
-  /* ---- Auth Guard & Session ---- */
+
   var ME = null;
   try {
     ME = JSON.parse(localStorage.getItem('att_user'));
@@ -215,7 +219,7 @@
     var verifiedEmail = verifiedProfile && (verifiedProfile.email || (verifiedProfile.user && verifiedProfile.user.email));
     if (!ME.email && verifiedEmail) ME.email = verifiedEmail;
 
-    // Update header display
+
     var whoNameEl = $('#who_name');
     if (whoNameEl) {
       whoNameEl.textContent = ME.full_name || 'Admin';
@@ -236,6 +240,7 @@
     var profileTrigger = $('#profile-menu-toggle');
     var profileDropdown = $('#profile-dropdown');
     if (profileWrap && profileTrigger && profileDropdown) {
+      // Runs the close profile dropdown operation.
       function closeProfileDropdown(restoreFocus) {
         profileDropdown.hidden = true;
         profileTrigger.setAttribute('aria-expanded', 'false');
@@ -257,15 +262,16 @@
       });
     }
 
-    /* ---- Interactive Calendar & Date Formatting ---- */
+
     var SELECTED_DATE = TODAY;
     var calViewYear = parseInt(TODAY.slice(0, 4), 10);
-    var calViewMonth = parseInt(TODAY.slice(5, 7), 10) - 1; // 0-based
+    var calViewMonth = parseInt(TODAY.slice(5, 7), 10) - 1;
     var MONTH_NAMES = [
       'January', 'February', 'March', 'April', 'May', 'June',
       'July', 'August', 'September', 'October', 'November', 'December'
     ];
 
+    // Runs the format date long operation.
     function formatDateLong(dateStr) {
       if (!dateStr) return '';
       return PHT.formatDatePHT(dateStr, {
@@ -276,6 +282,7 @@
       });
     }
 
+    // Runs the format date short operation.
     function formatDateShort(dateStr) {
       if (!dateStr) return '';
       return PHT.formatDatePHT(dateStr, {
@@ -285,6 +292,7 @@
       });
     }
 
+    // Runs the update top date display operation.
     function updateTopDateDisplay(dateStr) {
       var dt0El = $('#dt0');
       if (!dt0El) return;
@@ -301,9 +309,11 @@
       }
     }
 
+    // Runs the start portal pht clock operation.
     function startPortalPhtClock() {
       var clock = $('#portal-pht-clock');
       if (!clock) return;
+      // Runs the tick operation.
       function tick() {
         var now = new Date();
         clock.textContent = PHT.formatPHT(now, { hour: 'numeric', minute: '2-digit', second: '2-digit' });
@@ -325,6 +335,7 @@
       window.setInterval(tick, 1000);
     }
 
+    // Runs the render calendar popover operation.
     function renderCalendarPopover() {
       var pop = $('#calendar-popover');
       if (!pop) return;
@@ -458,6 +469,7 @@
       });
     }
 
+    // Runs the open calendar popover operation.
     function openCalendarPopover() {
       var trigger = $('#calendar-trigger');
       var pop = $('#calendar-popover');
@@ -473,6 +485,7 @@
       trigger.setAttribute('aria-expanded', 'true');
     }
 
+    // Runs the close calendar popover operation.
     function closeCalendarPopover() {
       var trigger = $('#calendar-trigger');
       var pop = $('#calendar-popover');
@@ -482,6 +495,7 @@
       trigger.setAttribute('aria-expanded', 'false');
     }
 
+    // Runs the toggle calendar popover operation.
     function toggleCalendarPopover() {
       var pop = $('#calendar-popover');
       if (!pop) return;
@@ -492,7 +506,7 @@
       }
     }
 
-    // Attach trigger listener
+
     var calTrigger = $('#calendar-trigger');
     if (calTrigger) {
       calTrigger.addEventListener('click', function (ev) {
@@ -501,7 +515,7 @@
       });
     }
 
-    // Click outside to dismiss calendar popover
+
     document.addEventListener('click', function (ev) {
       var pop = $('#calendar-popover');
       var trigger = $('#calendar-trigger');
@@ -529,11 +543,11 @@
       }
     });
 
-    // Initialize display with today's date
+
     updateTopDateDisplay(SELECTED_DATE);
     startPortalPhtClock();
 
-    // Logout link handler
+
     var outLink = $('.out');
     if (outLink) {
       outLink.addEventListener('click', function (ev) {
@@ -563,7 +577,8 @@
       });
     }
 
-    /* ---- API Client ---- */
+
+    // Runs the api operation.
     function api(path, opts) {
       if (window.supabaseApiRouter) {
         return window.supabaseApiRouter(path, opts);
@@ -593,6 +608,7 @@
       });
     }
 
+    // Runs the api json operation.
     function apiJSON(path, opts) {
       if (window.supabaseApiRouter) {
         return window.supabaseApiRouter(path, opts);
@@ -607,6 +623,7 @@
       });
     }
 
+    // Runs the api post operation.
     function apiPost(path, body) {
       return apiJSON(path, {
         method: 'POST',
@@ -615,6 +632,7 @@
       });
     }
 
+    // Runs the api put operation.
     function apiPut(path, body) {
       return apiJSON(path, {
         method: 'PUT',
@@ -623,6 +641,7 @@
       });
     }
 
+    // Runs the api patch operation.
     function apiPatch(path, body) {
       return apiJSON(path, {
         method: 'PATCH',
@@ -631,11 +650,12 @@
       });
     }
 
+    // Runs the api delete operation.
     function apiDelete(path) {
       return apiJSON(path, { method: 'DELETE' });
     }
 
-    /* ---- UI Constants & Badges ---- */
+
     var NAV = [
       ['dash', 'Dashboard'],
       ['att', 'Attendance Records'],
@@ -688,6 +708,7 @@
       return '<button class="sb" data-a="' + a + '" data-id="' + id + '"' + extraAttrs + '>' + t + '</button>';
     };
 
+    // Runs the tbl operation.
     function tbl(headers, rows, tableClass, wrapperClass, colWidths) {
       var tCls = tableClass ? ' class="' + tableClass + '"' : '';
       var wCls = wrapperClass ? ' ' + wrapperClass : '';
@@ -718,6 +739,7 @@
       );
     }
 
+    // Runs the sel operation.
     function sel(k, label, options, val) {
       return (
         '<select data-f="' + k + '" aria-label="' + label + '">' +
@@ -732,6 +754,7 @@
       );
     }
 
+    // Runs the inp operation.
     function inp(k, ph, type, val) {
       return (
         '<input data-f="' + k + '" type="' + (type || 'search') + '" placeholder="' + ph +
@@ -739,6 +762,7 @@
       );
     }
 
+    // Runs the stat operation.
     function stat(l, v, c, note) {
       var paths = {
         ok: '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/>',
@@ -755,6 +779,7 @@
       );
     }
 
+    // Runs the validate student id operation.
     function validateStudentId(studentId) {
       var sid = String(studentId || '').trim();
       if (!sid) {
@@ -769,6 +794,7 @@
       return null;
     }
 
+    // Runs the sanitize student error operation.
     function sanitizeStudentError(err) {
       var msg = (err && err.message) ? String(err.message) : String(err || '');
       if (
@@ -783,6 +809,7 @@
       return msg || 'Operation failed.';
     }
 
+    // Runs the student has fingerprint operation.
     function studentHasFingerprint(student) {
       return Boolean(student && (
         student.fingerprint_id ||
@@ -791,6 +818,7 @@
       ));
     }
 
+    // Runs the validate student name operation.
     function validateStudentName(name) {
       var n = String(name || '').trim().replace(/\s+/g, ' ');
       if (!n) {
@@ -855,6 +883,7 @@
     }
 
     var LAST_TABLE = [];
+    // Runs the toast operation.
     function toast(msg, ms) {
       var t = $('#toast');
       if (!t) return;
@@ -872,6 +901,7 @@
       }, ms || 3000);
     }
 
+    // Runs the copy last table operation.
     function copyLastTable() {
       if (!LAST_TABLE.length) {
         toast('No data to copy.');
@@ -890,6 +920,7 @@
         });
     }
 
+    // Runs the record attendance report activity operation.
     function recordAttendanceReportActivity(action) {
       if (typeof window.logAttendanceReportActivity !== 'function') {
         console.warn('[Activity Log] Attendance report logging is unavailable.');
@@ -900,12 +931,13 @@
       });
     }
 
-    /* ---- Application State ---- */
+
     var V = 'dash';
     var F = {};
     var SECTIONS = [];
     var GRADE_SUBJECTS = [];
 
+    // Runs the load sections operation.
     function loadSections() {
       return apiJSON('sections.php').then(function (secs) {
         SECTIONS = secs || [];
@@ -916,6 +948,7 @@
       });
     }
 
+    // Runs the load grade subjects operation.
     function loadGradeSubjects() {
       return apiJSON('subjects.php').then(function (subjects) {
         GRADE_SUBJECTS = subjects || [];
@@ -923,21 +956,22 @@
       });
     }
 
-    /* ---- Views ---- */
 
-    /* 1. Dashboard View */
+
+
     var DASH_REQUEST = 0;
     var CURRENT_DASH_DATE = null;
     var SUBJECT_RANKING_CHART = null;
     var GENDER_CHART = null;
 
+    // Runs the render dash operation.
     function renderDash(targetDate, isSilent) {
       targetDate = targetDate || SELECTED_DATE || TODAY;
       var viewEl = $('#view');
       var requestId = ++DASH_REQUEST;
 
-      // Only show full loading indicator when not a silent background sync
-      // and when the dashboard layout is not already rendered for this date
+
+
       var existingGrid = $('#dash-stats-grid');
       var isSameDateRendered = existingGrid && existingGrid.getAttribute('data-date') === targetDate;
 
@@ -963,7 +997,7 @@
         var dateLong = formatDateLong(targetDate);
         var dateShort = formatDateShort(targetDate);
 
-        // Roll call status cards
+
         var roll = d.roll || [];
         var tiles = roll.length
           ? roll.map(function (st) {
@@ -988,7 +1022,7 @@
           return '<span style="--c:var(--' + k[1] + ')">' + k[0] + '</span>';
         }).join('');
 
-        // 7-day attendance chart based purely on database records
+
         var chart = d.attendance_chart || [];
         var barItems = chart.map(function (day, i) {
           var pc = typeof day.rate === 'number'
@@ -1046,7 +1080,7 @@
           ? 'Actual attendance records across 7 days ending today.'
           : ('Actual attendance records across 7 days ending ' + dateShort + '.');
 
-        // Scans list (Face Recognition and Fingerprint scans only)
+
         var rec = (d.recent_attendance || []).filter(function (a) {
           var m = String((a && a.method) || '').trim().toLowerCase();
           return m === 'facial recognition' || m === 'face recognition' || m === 'fingerprint';
@@ -1067,7 +1101,7 @@
           else rc = '<p class="mut">Future date — no attendance has been recorded yet.</p>';
         }
 
-        // Live / Archived label & note
+
         var scanHeaderTitle = isToday ? 'Live attendance scans' : ('Attendance scans · ' + dateShort);
         var scanBadge = isToday
           ? '<span class="live-label"><i></i> Live</span>'
@@ -1078,7 +1112,7 @@
           ? 'Real-time attendance check-in feed.'
           : (isHistorical ? ('Verified attendance records for ' + dateLong + '.') : 'Upcoming school day.');
 
-        // Dashboard Intro / Header
+
         var eyebrow = isToday ? 'ATTENDANCE OVERVIEW' : (isHistorical ? 'HISTORICAL ATTENDANCE ARCHIVE' : 'UPCOMING DATE');
         var greeting = isToday
           ? ('Good to see you, ' + e(ME.full_name || 'Administrator'))
@@ -1089,7 +1123,7 @@
             ? ('Showing verified attendance records and statistics for ' + dateLong + '.')
             : ('Upcoming date — No attendance has been recorded yet for ' + dateLong + '.'));
 
-        // Dynamic Card Labels
+
         var stat2Label = isToday ? 'Present today' : 'Present';
         var stat2Sub = isToday ? 'Attendance recorded today' : ('Recorded Present on ' + dateShort);
 
@@ -1476,7 +1510,7 @@
           area.addEventListener('mouseleave', hideTip);
         };
 
-        // Seamless in-place DOM update when dashboard shell is already rendered for this date
+
         if (currentGridEl && chartCardEl && scansCardEl && rankingCardEl && genderCardEl && currentGridEl.getAttribute('data-date') === targetDate) {
           currentGridEl.innerHTML = statsHtml;
           chartCardEl.innerHTML = chartCardHtml;
@@ -1516,7 +1550,7 @@
             if (wasRollOpen) rollCardEl.setAttribute('open', '');
           }
         } else {
-          // Full render when switching dates or entering dashboard view
+
           viewEl.innerHTML =
             '<div class="dash-intro"><div><span class="dash-eyebrow">' + eyebrow + '</span>' +
             '<h2>' + greeting + '</h2>' +
@@ -1560,10 +1594,11 @@
       });
     }
 
-    /* 2. Attendance Records View (FR-42, FR-32, FR-33) */
+
     var ATT_PAGE = 1;
     var ATT_PAGE_SIZE = 5;
 
+    // Runs the render att operation.
     function renderAtt() {
       ATT_PAGE = 1;
       var viewEl = $('#view');
@@ -1585,11 +1620,13 @@
       fetchAttendanceTable();
     }
 
+    // Runs the student initials operation.
     function studentInitials(name) {
       var parts = String(name || 'S').replace(/[^A-Za-z0-9\s]/g, '').trim().split(/\s+/).filter(Boolean);
       return parts.map(function (p) { return p.charAt(0); }).join('').slice(0, 2).toUpperCase() || 'ST';
     }
 
+    // Runs the render avatar html operation.
     function renderAvatarHtml(photoUrl, fullName, clsName) {
       var cls = clsName || 'att-avatar';
       var initials = e(studentInitials(fullName));
@@ -1599,6 +1636,7 @@
       return '<img class="' + cls + '" src="' + e(photoUrl) + '" alt="' + e(fullName || 'Student') + '" onerror="this.outerHTML=\'<span class=&quot;' + cls + ' att-avatar-fallback&quot; aria-hidden=&quot;true&quot;>' + initials + '</span>\'">';
     }
 
+    // Runs the render att pagination operation.
     function renderAttPagination(currentPage, totalPages, total, startEntry, endEntry) {
       if (total === 0) {
         return (
@@ -1661,6 +1699,7 @@
       );
     }
 
+    // Runs the render att table operation.
     function renderAttTable(rows) {
       var tbEl = $('#tb');
       if (!tbEl) return;
@@ -1700,6 +1739,7 @@
 
     var LAST_ATT_JSON = '';
     var LAST_ATT_ROWS = [];
+    // Runs the fetch attendance table operation.
     function fetchAttendanceTable(isSilent) {
       var tbEl = $('#tb');
       if (!tbEl) return;
@@ -1717,7 +1757,7 @@
         rows = rows || [];
         var rowsHash = JSON.stringify(rows);
         if (isSilent && rowsHash === LAST_ATT_JSON) {
-          return; // Identical dataset, avoid re-rendering DOM
+          return;
         }
         LAST_ATT_JSON = rowsHash;
         LAST_ATT_ROWS = rows;
@@ -1748,10 +1788,11 @@
       });
     }
 
-    /* 3. Students View */
+
     var STU_PAGE = 1;
     var STU_PAGE_SIZE = 10;
 
+    // Runs the render stu operation.
     function renderStu() {
       STU_PAGE = 1;
       var viewEl = $('#view');
@@ -1770,6 +1811,7 @@
       fetchStudentsTable();
     }
 
+    // Runs the render stu pagination operation.
     function renderStuPagination(currentPage, totalPages, total, startEntry, endEntry) {
       if (total === 0) {
         return (
@@ -1832,6 +1874,7 @@
       );
     }
 
+    // Runs the fetch students table operation.
     function fetchStudentsTable() {
       var tbEl = $('#tb');
       if (!tbEl) return;
@@ -1919,7 +1962,8 @@
       });
     }
 
-    /* 5. Teachers View */
+
+    // Runs the render tea operation.
     function renderTea() {
       var viewEl = $('#view');
       viewEl.innerHTML =
@@ -1933,6 +1977,7 @@
       fetchTeachersTable();
     }
 
+    // Runs the fetch teachers table operation.
     function fetchTeachersTable() {
       var tbEl = $('#tb');
       if (!tbEl) return;
@@ -1976,7 +2021,7 @@
       });
     }
 
-    /* 6. Classes & Settings View */
+
     var CLS_PAGE = 1;
     var CLS_PAGE_SIZE = 5;
     var SCH_PAGE = 1;
@@ -1984,6 +2029,7 @@
     var LAST_CLS_ROWS = [];
     var LAST_SCH_ROWS = [];
 
+    // Runs the render settings pagination operation.
     function renderSettingsPagination(attrName, noun, currentPage, totalPages, total, startEntry, endEntry) {
       if (total === 0) {
         return (
@@ -2040,6 +2086,7 @@
       );
     }
 
+    // Runs the render cls card operation.
     function renderClsCard() {
       var card = $('#cls-card');
       if (!card) return;
@@ -2066,6 +2113,7 @@
         renderSettingsPagination('data-cls-page', 'classes', CLS_PAGE, totalPages, total, startEntry, endEntry);
     }
 
+    // Runs the render sch card operation.
     function renderSchCard() {
       var card = $('#sch-card');
       if (!card) return;
@@ -2113,6 +2161,7 @@
         renderSettingsPagination('data-sch-page', 'schedules', SCH_PAGE, totalPages, total, startEntry, endEntry);
     }
 
+    // Runs the render cls operation.
     function renderCls() {
       CLS_PAGE = 1;
       SCH_PAGE = 1;
@@ -2194,11 +2243,12 @@
       });
     }
 
-    /* 7. Reports View */
+
     var REP_PAGE = 1;
     var REP_PAGE_SIZE = 10;
     var LAST_REP_DATA = { rows: [], range: '', repType: 'Daily' };
 
+    // Runs the render rep pagination operation.
     function renderRepPagination(currentPage, totalPages, total, startEntry, endEntry) {
       if (total === 0) {
         return (
@@ -2261,6 +2311,7 @@
       );
     }
 
+    // Runs the render rep table operation.
     function renderRepTable() {
       var tbEl = $('#tb');
       if (!tbEl) return;
@@ -2302,6 +2353,7 @@
         renderRepPagination(REP_PAGE, totalPages, total, startEntry, endEntry);
     }
 
+    // Runs the format subjects two per line html operation.
     function formatSubjectsTwoPerLineHtml(subjectsText) {
       var raw = String(subjectsText || '').trim();
       if (!raw || raw === '—') return '—';
@@ -2314,6 +2366,7 @@
       return '<span style="display:inline-block;line-height:1.45;">' + lines.join('<br>') + '</span>';
     }
 
+    // Runs the resolve assigned subject label operation.
     function resolveAssignedSubjectLabel(sectionId, sectionName, gradeLevel, selectedSubject, fallbackSubject) {
       if (selectedSubject) return selectedSubject;
       var matchedSection = (SECTIONS || []).filter(function (s) {
@@ -2331,6 +2384,7 @@
       return fallbackSubject || '';
     }
 
+    // Runs the build admin class subject options operation.
     function buildAdminClassSubjectOptions() {
       var opts = [];
       (SECTIONS || []).forEach(function (s) {
@@ -2353,6 +2407,7 @@
       return opts;
     }
 
+    // Runs the parse class subject filter operation.
     function parseClassSubjectFilter(rawValue) {
       var raw = String(rawValue || '').trim();
       if (!raw) return { sectionId: '', subjectName: '' };
@@ -2366,6 +2421,7 @@
       return { sectionId: raw, subjectName: '' };
     }
 
+    // Runs the render rep operation.
     function renderRep() {
       REP_PAGE = 1;
       var viewEl = $('#view');
@@ -2388,6 +2444,7 @@
       fetchReportData();
     }
 
+    // Runs the fetch report data operation.
     function fetchReportData(logGeneration) {
       var tbEl = $('#tb');
       if (!tbEl) return;
@@ -2431,10 +2488,11 @@
       });
     }
 
-    /* 8. Activity Logs View */
+
     var LOG_PAGE = 1;
     var LOG_PAGE_SIZE = 10;
 
+    // Runs the render log operation.
     function renderLog() {
       LOG_PAGE = 1;
       var viewEl = $('#view');
@@ -2457,6 +2515,7 @@
       fetchLogsTable();
     }
 
+    // Runs the render log pagination operation.
     function renderLogPagination(currentPage, totalPages, total, startEntry, endEntry) {
       if (total === 0) {
         return (
@@ -2519,13 +2578,14 @@
       );
     }
 
+    // Runs the format log category operation.
     function formatLogCategory(rawCat, action, details) {
       var c = String(rawCat || '').trim();
       var act = String(action || '').toLowerCase();
       var det = String(details || '').toLowerCase();
       var cLower = c.toLowerCase();
 
-      // Preserve the authentication audit category as well as normalized activity categories.
+
       if (cLower === 'attendance correction or manual modification' ||
         cLower === 'manual attendance modification') {
         return 'Manual Attendance Modification';
@@ -2558,13 +2618,14 @@
       return c || 'Account Creation and Modification';
     }
 
+    // Runs the shorten log description operation.
     function shortenLogDescription(rawDesc, action, category) {
       var s = String(rawDesc || action || '—').trim();
       if (!s || s === '—') return '—';
 
       var clean = s.replace(/\.$/, '');
 
-      // Keep standardized activity log descriptions clean and intact
+
       var standardPrefixes = [
         "Updated a student's attendance status",
         "Edited student information",
@@ -2600,6 +2661,7 @@
         /delete .*account|account_deleted/i.test(actionKey);
       var isDeactivatedAccount = /^deactivated\s+account\b/i.test(clean) || /account_deactivated/i.test(actionKey);
 
+      // Runs the account name operation.
       function accountName(description) {
         var quotedName = description.match(/account\s+["']([^"']+)["']/i);
         if (quotedName) return quotedName[1].trim();
@@ -2613,6 +2675,7 @@
         return name.replace(/^["']|["']$/g, '').trim();
       }
 
+      // Runs the account username operation.
       function accountUsername(description) {
         var explicitUsername = description.match(/\busername\s*:\s*([^\s;,)]+)/i);
         if (explicitUsername) return explicitUsername[1];
@@ -2731,6 +2794,7 @@
       return clean.replace(/\s{2,}/g, ' ').trim();
     }
 
+    // Runs the fetch logs table operation.
     function fetchLogsTable() {
       var tbEl = $('#tb');
       if (!tbEl) return;
@@ -2801,11 +2865,12 @@
       });
     }
 
-    /* 9. Archive & Restore View */
+
     var ARC_PAGE = 1;
     var ARC_PAGE_SIZE = 10;
     var LAST_ARC_ROWS = [];
 
+    // Runs the render archive operation.
     function renderArchive() {
       ARC_PAGE = 1;
       var viewEl = $('#view');
@@ -2820,6 +2885,7 @@
       fetchArchiveTable();
     }
 
+    // Runs the render archive pagination operation.
     function renderArchivePagination(currentPage, totalPages, total, startEntry, endEntry) {
       if (total === 0) return '';
       var prevDisabled = currentPage <= 1 ? ' disabled' : '';
@@ -2860,6 +2926,7 @@
       );
     }
 
+    // Runs the render archive table operation.
     function renderArchiveTable(rows) {
       var tbEl = $('#tb');
       if (!tbEl) return;
@@ -2921,6 +2988,7 @@
         renderArchivePagination(ARC_PAGE, totalPages, total, startEntry, endEntry);
     }
 
+    // Runs the fetch archive table operation.
     function fetchArchiveTable() {
       var tbEl = $('#tb');
       if (!tbEl) return;
@@ -2936,7 +3004,7 @@
       });
     }
 
-    /* ---- View Router ---- */
+
     var VIEW_RENDERERS = {
       dash: renderDash,
       att: renderAtt,
@@ -2950,6 +3018,7 @@
 
     var LIVE_TIMER = null;
     var FINGERPRINT_EVENT_STOP = null;
+    // Runs the start live poll operation.
     function startLivePoll() {
       stopLivePoll();
       FINGERPRINT_EVENT_STOP = window.startFingerprintScanPolling(function (event) {
@@ -2971,6 +3040,7 @@
       }, 5000);
     }
 
+    // Runs the stop live poll operation.
     function stopLivePoll() {
       if (LIVE_TIMER) {
         clearInterval(LIVE_TIMER);
@@ -2987,6 +3057,7 @@
     var sideCloseBtn = $('#side-close-btn');
     var sideBackdrop = $('#side-backdrop');
 
+    // Runs the open mobile nav operation.
     function openMobileNav() {
       if (!sideEl) return;
       sideEl.classList.add('is-open');
@@ -2995,6 +3066,7 @@
       if (menuBtn) menuBtn.setAttribute('aria-expanded', 'true');
     }
 
+    // Runs the close mobile nav operation.
     function closeMobileNav() {
       if (!sideEl) return;
       sideEl.classList.remove('is-open');
@@ -3025,6 +3097,7 @@
       else if (desktopMq.addListener) desktopMq.addListener(onDesktopMq);
     }
 
+    // Runs the go operation.
     function go(viewName, query) {
       closeMobileNav();
       V = viewName;
@@ -3048,6 +3121,7 @@
       window.scrollTo(0, 0);
     }
 
+    // Runs the nav icon operation.
     function navIcon(id) {
       var paths = {
         dash: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
@@ -3062,6 +3136,7 @@
       return '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[id] || '') + '</svg>';
     }
 
+    // Runs the render navigation operation.
     function renderNavigation() {
       $('#nav').innerHTML = '<span class="nav-section-label">Main menu</span>' + NAV.map(function (n) {
         return (
@@ -3105,7 +3180,7 @@
       });
     }
 
-    /* ---- Form Dialog Helper ---- */
+
     var DG = $('#dlg');
     var DF = $('#df');
     var dialogCallback = null;
@@ -3118,6 +3193,7 @@
       DF.innerHTML = '';
     });
 
+    // Runs the get section subjects operation.
     function getSectionSubjects(section) {
       if (!section) return [];
       var subjects = Array.isArray(section.subjects) ? section.subjects.slice() :
@@ -3141,6 +3217,7 @@
       Sunday: 'Sun'
     };
 
+    // Runs the parse selected days operation.
     function parseSelectedDays(val) {
       if (!val) return ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
       if (Array.isArray(val)) return val;
@@ -3162,6 +3239,7 @@
       return found.length ? found : ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
     }
 
+    // Runs the format selected days operation.
     function formatSelectedDays(daysArray) {
       if (!daysArray || !daysArray.length) return '';
       var weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
@@ -3176,6 +3254,7 @@
       return sorted.join(', ');
     }
 
+    // Runs the have overlapping days operation.
     function haveOverlappingDays(days1, days2) {
       if (!days1 || !days2) return true;
       var d1 = parseSelectedDays(days1);
@@ -3183,6 +3262,7 @@
       return d1.some(function (d) { return d2.indexOf(d) >= 0; });
     }
 
+    // Runs the render day selector field operation.
     function renderDaySelectorField(f) {
       var selected = f.allowEmpty && !f.v ? [] : parseSelectedDays(f.v);
       var formatted = formatSelectedDays(selected);
@@ -3234,6 +3314,7 @@
       );
     }
 
+    // Runs the update day dropdown ui operation.
     function updateDayDropdownUI(container) {
       var root = container || DF;
       var wrap = $('#day-dropdown-wrap', root);
@@ -3279,6 +3360,7 @@
       }
     }
 
+    // Runs the toggle day dropdown operation.
     function toggleDayDropdown(container) {
       var root = container || DF;
       var wrap = $('#day-dropdown-wrap', root);
@@ -3293,6 +3375,7 @@
       }
     }
 
+    // Runs the close day dropdown operation.
     function closeDayDropdown(container) {
       var root = container || document;
       var wrap = $('#day-dropdown-wrap', root);
@@ -3302,6 +3385,7 @@
       if (toggle) toggle.setAttribute('aria-expanded', 'false');
     }
 
+    // Runs the has any schedule operation.
     function hasAnySchedule(schedule) {
       return Boolean(schedule &&
         ['day', 'days', 'start_time', 'late_after', 'end_time'].some(function (key) {
@@ -3309,6 +3393,7 @@
         }));
     }
 
+    // Runs the get subject schedule operation.
     function getSubjectSchedule(section, subject, ignoreLocalCache) {
       if (!section) return null;
       var subName = String(subject || '').trim();
@@ -3364,6 +3449,7 @@
       return null;
     }
 
+    // Runs the get subject teacher operation.
     function getSubjectTeacher(section, subject) {
       if (!section) return 'Unassigned';
       var subName = String(subject || '').trim();
@@ -3378,11 +3464,13 @@
       return section.teachers || 'Unassigned';
     }
 
+    // Runs the section subjects markup operation.
     function sectionSubjectsMarkup(section) {
       var subjects = getSectionSubjects(section);
       return subjects.length ? subjects.map(e).join('<br>') : '—';
     }
 
+    // Runs the remember grade subject operation.
     function rememberGradeSubject(gradeLevel, subjectName) {
       var exists = GRADE_SUBJECTS.some(function (item) {
         return String(item.grade_level || '').trim().toLowerCase() === gradeLevel.toLowerCase() &&
@@ -3391,16 +3479,17 @@
       if (!exists) GRADE_SUBJECTS.push({ grade_level: gradeLevel, subject_name: subjectName });
     }
 
-    /**
-     * Check if a proposed schedule conflicts with any existing subject schedule
-     * in the same section. Returns a conflict object or null if no conflict.
-     *
-     * @param {number|string} sectionId  - The section to check within.
-     * @param {string} subjectName       - The subject being scheduled (excluded from check).
-     * @param {string} startTime         - Proposed start time (HH:MM).
-     * @param {string} lateAfter         - Proposed late cutoff time (HH:MM).
-     * @returns {{ subject: string, start_time: string, late_after: string, sectionName: string }|null}
-     */
+
+
+
+
+
+
+
+
+
+
+    // Runs the check schedule conflict operation.
     function checkScheduleConflict(sectionId, subjectName, startTime, endTime, days, excludedSubjects) {
       var section = SECTIONS.filter(function (s) { return String(s.id) === String(sectionId); })[0];
       if (!section) return null;
@@ -3426,14 +3515,14 @@
         var sched = getSubjectSchedule(section, sub, true);
         if (!sched || !sched.start_time || !sched.end_time) continue;
 
-        // Only conflict if they share at least one scheduled day
+
         if (!days || !sched.day || !haveOverlappingDays(days, sched.day)) continue;
 
         var existStart = scheduleTimeToSeconds(sched.start_time);
         var existEnd = scheduleTimeToSeconds(sched.end_time);
         if (existStart === null || existEnd === null) continue;
 
-        // Two time ranges [A,B) and [C,D) overlap when A < D && C < B
+
         if (newStart < existEnd && existStart < newEnd) {
           return {
             type: String(sub).trim().toLowerCase() === curSub ? 'duplicate_subject' : 'section_time_overlap',
@@ -3448,7 +3537,7 @@
         }
       }
 
-      // Check subject_schedules object for keys that might not be in subjects array
+
       if (section.subject_schedules) {
         var keys = Object.keys(section.subject_schedules);
         for (var k = 0; k < keys.length; k++) {
@@ -3475,7 +3564,7 @@
         }
       }
 
-      // Check section-level default schedule only if that subject has no explicit subject schedule
+
       if (curSub && section.start_time && section.end_time &&
         days && section.day && haveOverlappingDays(days, section.day)) {
         var secSub = String(section.subject_name || '').trim().toLowerCase();
@@ -3501,13 +3590,14 @@
         }
       }
 
-      return null; // no conflict
+      return null;
     }
 
-    /**
-     * Check if a proposed schedule conflicts with an assigned teacher's other classes
-     * in different sections. Returns a conflict object or null.
-     */
+
+
+
+
+    // Runs the check teacher schedule conflict operation.
     function checkTeacherScheduleConflict(teacherName, excludeSectionId, excludeSubjectName, startTime, endTime, days) {
       if (!teacherName || teacherName === 'Unassigned') return null;
       var newStart = String(startTime || '').slice(0, 5);
@@ -3546,9 +3636,10 @@
       return null;
     }
 
-    /**
-     * Builds a user-friendly conflict error message for section/subject overlaps.
-     */
+
+
+
+    // Runs the format conflict message operation.
     function formatConflictMessage(conflict, proposedStart, proposedEnd, sectionName) {
       var days = conflict.days && conflict.days.length ? conflict.days.join(', ') : 'the selected day(s)';
       var proposed = formatTime12(proposedStart) + '–' + formatTime12(proposedEnd);
@@ -3561,9 +3652,10 @@
         conflict.subject + ' at ' + existing + '.';
     }
 
-    /**
-     * Builds a user-friendly conflict error message for teacher schedule overlaps.
-     */
+
+
+
+    // Runs the format teacher conflict message operation.
     function formatTeacherConflictMessage(conflict, proposedStart, proposedEnd, subjectName) {
       var subLabel = subjectName ? ' for ' + subjectName : '';
       return (
@@ -3575,9 +3667,10 @@
       );
     }
 
-    /**
-     * Checks whether a classroom is already scheduled at an overlapping time/day across all sections.
-     */
+
+
+
+    // Runs the check classroom schedule conflict operation.
     function checkClassroomScheduleConflict(classroom, excludeSectionId, excludeSubjectName, startTime, endTime, days) {
       var cleanRoom = String(classroom || '').trim();
       if (!cleanRoom) return null;
@@ -3631,6 +3724,7 @@
       return null;
     }
 
+    // Runs the format classroom conflict message operation.
     function formatClassroomConflictMessage(conflict, proposedStart, proposedEnd) {
       var classLabel = conflict.subject ? conflict.subject + ' in ' + conflict.sectionName : conflict.sectionName;
       return (
@@ -3641,6 +3735,7 @@
       );
     }
 
+    // Runs the open schedule modal operation.
     function openScheduleModal(options) {
       options = options || {};
       var isRowMode = options.mode === 'row';
@@ -3964,6 +4059,7 @@
       });
     }
 
+    // Runs the find section by details operation.
     function findSectionByDetails(name, gradeLevel, schoolYear) {
       return SECTIONS.filter(function (section) {
         return String(section.name || '').trim().toLowerCase() === name.toLowerCase() &&
@@ -3972,6 +4068,7 @@
       })[0];
     }
 
+    // Runs the get grade levels operation.
     function getGradeLevels() {
       var grades = GRADE_SUBJECTS.map(function (item) { return String(item.grade_level || '').trim(); })
         .concat(SECTIONS.map(function (section) { return String(section.grade_level || '').trim(); }));
@@ -3987,6 +4084,7 @@
     var assignmentAllActive = [];
     var assignmentOwnerTeacherId = null;
 
+    // Runs the get available subjects for section operation.
     function getAvailableSubjectsForSection(section, currentRowIndex) {
       var subjects = getSectionSubjects(section);
       if (!section || !subjects.length) return [];
@@ -4031,6 +4129,7 @@
       });
     }
 
+    // Runs the render assignment subject options operation.
     function renderAssignmentSubjectOptions(select, section, selectedSubject, currentRowIndex) {
       var subjects = getAvailableSubjectsForSection(section, currentRowIndex);
       var placeholder = section && !subjects.length
@@ -4043,6 +4142,7 @@
         }).join('');
     }
 
+    // Runs the get all subject names operation.
     function getAllSubjectNames() {
       var fromCatalog = (GRADE_SUBJECTS || []).map(function (item) { return String(item.subject_name || '').trim(); });
       var fromSections = (SECTIONS || []).reduce(function (acc, s) { return acc.concat(getSectionSubjects(s)); }, []);
@@ -4052,6 +4152,7 @@
       }).sort(function (a, b) { return a.localeCompare(b); });
     }
 
+    // Runs the render section subject field operation.
     function renderSectionSubjectField(field) {
       var gradeOptions = getGradeLevels().map(function (grade) {
         return '<option value="' + e(grade) + '"></option>';
@@ -4070,6 +4171,7 @@
         '</div>';
     }
 
+    // Runs the read teacher assignment rows operation.
     function readTeacherAssignmentRows() {
       return Array.prototype.map.call(DF.querySelectorAll('[data-assignment-row]'), function (row) {
         var dayInput = row.querySelector('[data-assignment-field="day"]');
@@ -4090,12 +4192,13 @@
       });
     }
 
+    // Runs the render teacher assignment rows operation.
     function renderTeacherAssignmentRows(rows) {
       var container = $('#teacher-assignment-rows', DF);
       if (!container) return;
       var values = rows.length ? rows : [{}];
 
-      // Group sections by grade level for clear grade & section selection
+
       var gradeGroups = {};
       assignmentSections.forEach(function (sec) {
         var g = sec.grade_level ? sec.grade_level : 'General';
@@ -4158,6 +4261,7 @@
       }).join('');
     }
 
+    // Runs the to title case operation.
     function toTitleCase(value) {
       if (value === undefined || value === null) return '';
       var cleaned = String(value).trim().replace(/\s+/g, ' ');
@@ -4184,6 +4288,7 @@
       device_name: true
     };
 
+    // Runs the bind title case inputs operation.
     function bindTitleCaseInputs(formEl) {
       if (!formEl || formEl._titleCaseBound) return;
       formEl._titleCaseBound = true;
@@ -4199,6 +4304,7 @@
       });
     }
 
+    // Runs the open form operation.
     function openForm(title, fields, onSubmit) {
       $('#dt').textContent = title;
       DF.onsubmit = null;
@@ -4319,7 +4425,7 @@
 
       if (assignmentField) renderTeacherAssignmentRows(assignmentField.value || []);
 
-      // Wire up password toggle and interactive validation
+
       setupPasswordFormEnhancements(DF, fields);
       bindTitleCaseInputs(DF);
 
@@ -4350,10 +4456,11 @@
       DG.showModal();
     }
 
+    // Runs the setup password form enhancements operation.
     function setupPasswordFormEnhancements(formEl, fields) {
       if (!formEl || !fields) return;
 
-      // 1. Password Visibility Toggle
+
       formEl.querySelectorAll('.pwd-toggle-btn').forEach(function (btn) {
         btn.addEventListener('click', function (ev) {
           ev.preventDefault();
@@ -4369,7 +4476,7 @@
         });
       });
 
-      // 2. Real-time Password Strength and Requirements
+
       fields.forEach(function (f) {
         var id = 'f_' + f.k;
         var input = $('#' + id, formEl);
@@ -4380,6 +4487,7 @@
           var strengthBar = $('#' + id + '_strength_bar', formEl);
           var reqsBox = $('#' + id + '_reqs_box', formEl);
 
+          // Runs the update validation ui operation.
           function updateValidationUI() {
             var val = input.value;
             var evalFn = window.evaluatePasswordCriteria || function (p) {
@@ -4444,6 +4552,7 @@
       });
     }
 
+    // Runs the update confirm match status operation.
     function updateConfirmMatchStatus(formEl, confirmKey, targetKey) {
       var confirmInput = $('#f_' + confirmKey, formEl);
       var targetInput = $('#f_' + targetKey, formEl);
@@ -4474,6 +4583,7 @@
       }
     }
 
+    // Runs the highlight unmet password rules operation.
     function highlightUnmetPasswordRules(formEl, errorMsg) {
       if (!formEl) return;
       var reqsBoxes = formEl.querySelectorAll('.pwd-requirements-box');
@@ -4529,7 +4639,7 @@
         return;
       }
 
-      // If clicked outside the dropdown wrap, close it
+
       if (!ev.target.closest('#day-dropdown-wrap')) {
         closeDayDropdown(DF);
       }
@@ -4695,10 +4805,10 @@
             assignmentError = 'Duplicate section and subject assignments are not allowed.';
           }
 
-          // Check for time conflicts with other subjects in the same section
+
           if (!assignmentError && assignment.section_id && assignment.subject_name && assignment.start_time && assignment.late_after) {
-            // Collect all subject names being edited in the form for this section,
-            // so they are excluded from the DB-based conflict check
+
+
             var formSubjectsForSection = formData.assignments
               .filter(function (fa) { return String(fa.section_id) === String(assignment.section_id); })
               .map(function (fa) { return fa.subject_name; });
@@ -4723,7 +4833,7 @@
           seenAssignments[key] = true;
         });
 
-        // Check for time conflicts between the assignments in this form
+
         if (!assignmentError && formData.assignments.length > 1) {
           for (var aIdx = 0; aIdx < formData.assignments.length; aIdx++) {
             var a1 = formData.assignments[aIdx];
@@ -4743,10 +4853,10 @@
               var sec2 = assignmentSections.filter(function (s) { return String(s.id) === String(a2.section_id); })[0];
               var secName2 = sec2 ? sec2.name : 'Section';
 
-              // Only conflict if they share at least one scheduled day
+
               if (!haveOverlappingDays(d1, d2)) continue;
 
-              // Overlap check [s1, e1) and [s2, e2)
+
               if (s1 < e2 && s2 < e1) {
                 if (String(a1.section_id) === String(a2.section_id)) {
                   assignmentError = 'Schedule conflict in ' + secName1 + '! ' +
@@ -4807,7 +4917,7 @@
       }
     });
 
-    /* ---- Action Handlers ---- */
+
     var ACTIONS = {
       cp: copyLastTable,
       generate_report: function () { fetchReportData(true); },
@@ -4873,7 +4983,7 @@
           assignments = assignments || [];
           if (!assignments.length) return toast('Create at least one teacher subject assignment before recording attendance.');
 
-          // Build unique list of teachers from database assignments
+
           var teacherMap = {};
           var teacherOpts = [];
           assignments.forEach(function (a) {
@@ -5408,6 +5518,7 @@
             return;
           }
 
+          // Runs the save schedule operation.
           function saveSchedule(targetAssignmentId, formData) {
             if (!formData.day) return 'Select at least one scheduled day (Monday to Sunday).';
             if (formData.start_time) formData.start_time = timeTo24(formData.start_time);
@@ -5890,7 +6001,8 @@
       }
     };
 
-    /* ---- Event Delegation ---- */
+
+    // Runs the on filter input operation.
     function onFilterInput(ev) {
       var target = ev.target;
       if (target && target.dataset && target.dataset.f) {
@@ -6143,7 +6255,7 @@
       if (ev.target === DG) DG.close();
     });
 
-    /* ---- Initial Load ---- */
+
     Promise.all([loadSections(), loadGradeSubjects()])
       .then(function () { go('dash'); })
       .catch(function (error) {

@@ -1,13 +1,11 @@
-/**
- * server/controllers/dashboardController.js
- * Summarizes statistics and metrics for Admin and Teacher dashboards.
- */
+// Controller module: handles requests, validates input, and sends responses for this feature.
 const { supabase } = require('../backend/config/supabase');
 const supabaseService = require('../backend/services/supabaseService');
 const { addDays, getPhilippineDate, getWeekday, isScheduledOnDate, isValidDate } = require('../backend/utils/time');
 const { excludeArchived } = require('../backend/utils/archiveHelpers');
 
 const dashboardController = {
+
   async getSummary(req, res, next) {
     try {
       const today = getPhilippineDate();
@@ -17,6 +15,7 @@ const dashboardController = {
       const targetDate = req.query.date || today;
       const isFuture = targetDate > today;
       const isTeacher = req.user && req.user.role === 'Teacher';
+
       const assignments = isTeacher
         ? await supabaseService.getTeacherAssignments(req.user.id || req.user.user_id)
         : null;
@@ -44,6 +43,7 @@ const dashboardController = {
         .order('full_name')
         .order('id');
       if (sectionIds) {
+
         if (!sectionIds.length) return res.json({
           today,
           target_date: targetDate,
@@ -68,6 +68,7 @@ const dashboardController = {
         studentQuery = studentQuery.in('section_id', sectionIds);
       }
 
+
       const schoolDays = [];
       let chartDate = targetDate;
       while (schoolDays.length < 7) {
@@ -75,6 +76,7 @@ const dashboardController = {
         chartDate = addDays(chartDate, -1);
       }
       schoolDays.reverse();
+
 
       const attendanceQuery = isFuture
         ? null
@@ -84,6 +86,7 @@ const dashboardController = {
           .lte('date', targetDate)
           .order('time_in', { ascending: false })
           .order('id', { ascending: false });
+
 
       const [studentsRaw, teachersRes, sectionsRes, attendanceRows, logsRes, sectionSubjectsRes, gradeSubjectsRes, teacherSectionsRes, schedulesRes] = await Promise.all([
         supabaseService.getAllRows(studentQuery),
@@ -114,6 +117,7 @@ const dashboardController = {
         !assignmentIds || assignmentIds.indexOf(String(record.assignment_id)) >= 0
       );
       const todayRecords = scopedAttendance.filter((record) => record.date === targetDate);
+
       const counts = { Present: 0, Late: 0, Absent: 0, Excused: 0 };
       const statusByStudent = new Map();
       todayRecords.forEach((record) => {
@@ -144,6 +148,7 @@ const dashboardController = {
           section_name: student.sections ? student.sections.name : '',
           status: statusByStudent.get(String(student.id)) || null,
         }));
+
 
       const dailyByDate = {};
       scopedAttendance.forEach((record) => {
@@ -197,6 +202,7 @@ const dashboardController = {
         return m === 'facial recognition' || m === 'face recognition' || m === 'fingerprint';
       };
 
+
       const recentAttendance = (!isTeacher ? todayRecords.filter(isBiometricScan) : todayRecords).slice(0, 8).map((record) => ({
         time_in: record.time_in,
         status: record.status,
@@ -209,6 +215,7 @@ const dashboardController = {
       const recentLogs = isTeacher
         ? (logsRes.data || []).filter((log) => String(log.user_id) === String(req.user.id || req.user.user_id))
         : (logsRes.data || []);
+
 
       let subjectRanking = [];
       if (!isTeacher) {
@@ -295,6 +302,7 @@ const dashboardController = {
           return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3] || 0);
         };
 
+
         const scheduledTsBySection = new Map();
         nonArchivedSections.forEach((sec) => {
           const secId = String(sec.id);
@@ -331,6 +339,7 @@ const dashboardController = {
           list.push(String(st.id));
           studentsBySection.set(secId, list);
         });
+
 
         (todayRecords || []).forEach((a) => {
           const st = a.students || {};
@@ -409,6 +418,7 @@ const dashboardController = {
           return a.subject_name.localeCompare(b.subject_name);
         });
       }
+
 
       let menCount = 0;
       let womenCount = 0;

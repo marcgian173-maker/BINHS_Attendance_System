@@ -1,27 +1,18 @@
-/**
-/**
- * server/services/mfaService.js
- * Multi-Factor Authentication (MFA) service with Email OTP verification.
- * 
- * Features:
- * - Cryptographically secure 6-digit OTP generation (crypto.randomInt)
- * - SHA-256 hashed storage (single-use, never stored in plain text)
- * - Strict 5-minute expiration
- * - 60-second resend cooldown
- * - 5 incorrect attempts limit before session invalidation
- * - OTP email delivery through the configured provider
- */
+// Service module: contains reusable business logic and data operations for the attendance system.
 const crypto = require('crypto');
 const authStateService = require('./authStateService');
 const emailService = require('./emailService');
 
-const OTP_EXPIRATION_MS = 5 * 60 * 1000; // 5 minutes
-const RESEND_COOLDOWN_MS = 60 * 1000;    // 60 seconds
+const OTP_EXPIRATION_MS = 5 * 60 * 1000;
+const RESEND_COOLDOWN_MS = 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
 
-/**
- * Masks an email address for safe display (e.g. j***n@gmail.com)
- */
+
+
+
+
+
+// Runs the mask email operation.
 function maskEmail(email) {
   if (!email || typeof email !== 'string' || !email.includes('@')) {
     return 'your registered email';
@@ -33,6 +24,9 @@ function maskEmail(email) {
   return `${local[0]}${'*'.repeat(Math.min(local.length - 2, 5))}${local[local.length - 1]}@${domain}`;
 }
 
+
+
+// Runs the escape html operation.
 function escapeHtml(value) {
   return String(value || '').replace(/[&<>"']/g, (character) => ({
     '&': '&amp;',
@@ -43,6 +37,9 @@ function escapeHtml(value) {
   })[character]);
 }
 
+
+
+// Runs the build otp email html operation.
 function buildOtpEmailHtml(otpCode, role, fullName) {
   const recipientName = escapeHtml(fullName || role || 'Staff Member');
   const safeOtpCode = escapeHtml(otpCode);
@@ -89,9 +86,12 @@ function buildOtpEmailHtml(otpCode, role, fullName) {
 </html>`;
 }
 
-/**
- * Sends the generated OTP through the configured mail provider.
- */
+
+
+
+
+
+// Runs the send otp email operation.
 async function sendOtpEmail(targetEmail, otpCode, role, fullName) {
   await emailService.sendEmail({
     to: targetEmail,
@@ -103,9 +103,9 @@ async function sendOtpEmail(targetEmail, otpCode, role, fullName) {
 }
 
 const mfaService = {
-  /**
-   * Starts email verification after the password has been accepted.
-   */
+
+
+
   async createMfaSession(params) {
     const { user, role, email, fullName } = params;
     if (!['Administrator', 'Teacher'].includes(role) || !user || user.role !== role) {
@@ -178,9 +178,9 @@ const mfaService = {
     };
   },
 
-  /**
-   * Resends a fresh OTP code for an active MFA session.
-   */
+
+
+
   async resendOtp(mfaTicket, clientIp) {
     if (!mfaTicket || typeof mfaTicket !== 'string') {
       return { ok: false, error: 'A valid verification session ticket is required.' };
@@ -240,9 +240,9 @@ const mfaService = {
     };
   },
 
-  /**
-   * Verifies the 6-digit OTP code against the session.
-   */
+
+
+
   async verifyOtp(mfaTicket, enteredOtp, retryCount = 0) {
     if (!mfaTicket || typeof mfaTicket !== 'string') {
       return { ok: false, error: 'A valid verification session ticket is required.' };
@@ -326,9 +326,9 @@ const mfaService = {
     };
   },
 
-  /**
-   * Helper to inspect active session without consuming OTP (for UI status checks)
-   */
+
+
+
   async getSessionStatus(mfaTicket) {
     if (!mfaTicket) return null;
     const session = await authStateService.getMfaTicket(mfaTicket);

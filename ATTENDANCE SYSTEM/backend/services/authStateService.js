@@ -1,3 +1,4 @@
+// Service module: contains reusable business logic and data operations for the attendance system.
 'use strict';
 
 const crypto = require('crypto');
@@ -8,10 +9,16 @@ const SESSION_IDLE_TIMEOUT_MS = 7 * 60 * 1000;
 const RATE_LIMIT_SECRET = String(process.env.JWT_SECRET || '');
 let lastCleanupAt = 0;
 
+
+
+// Runs the hash opaque token operation.
 function hashOpaqueToken(value) {
   return crypto.createHash('sha256').update(String(value)).digest('hex');
 }
 
+
+
+// Runs the hash rate subject operation.
 function hashRateSubject(scope, subject) {
   if (!RATE_LIMIT_SECRET) {
     throw new Error('JWT_SECRET is required for persistent authentication rate limits.');
@@ -21,11 +28,17 @@ function hashRateSubject(scope, subject) {
     .digest('hex');
 }
 
+
+
+// Runs the throw on error operation.
 function throwOnError(result) {
   if (result.error) throw result.error;
   return result.data;
 }
 
+
+
+// Runs the opportunistic cleanup operation.
 async function opportunisticCleanup() {
   const nowMs = Date.now();
   if (nowMs - lastCleanupAt < CLEANUP_INTERVAL_MS) return;
@@ -41,6 +54,9 @@ async function opportunisticCleanup() {
   lastCleanupAt = nowMs;
 }
 
+
+
+// Runs the insert mfa ticket operation.
 async function insertMfaTicket(ticket, ticketData) {
   await opportunisticCleanup();
   const result = await supabase.rpc('create_mfa_ticket', {
@@ -61,6 +77,9 @@ async function insertMfaTicket(ticket, ticketData) {
   throwOnError(result);
 }
 
+
+
+// Runs the get mfa ticket operation.
 async function getMfaTicket(ticket) {
   const { data, error } = await supabase
     .from('mfa_tickets')
@@ -71,6 +90,9 @@ async function getMfaTicket(ticket) {
   return data || null;
 }
 
+
+
+// Runs the consume mfa attempt operation.
 async function consumeMfaAttempt(ticket, expectedAttempts, valid) {
   const result = await supabase.rpc('consume_mfa_ticket_attempt', {
     p_ticket_hash: hashOpaqueToken(ticket),
@@ -80,6 +102,9 @@ async function consumeMfaAttempt(ticket, expectedAttempts, valid) {
   return throwOnError(result);
 }
 
+
+
+// Runs the reserve mfa resend operation.
 async function reserveMfaResend(ticket) {
   const result = await supabase.rpc('reserve_mfa_resend', {
     p_ticket_hash: hashOpaqueToken(ticket),
@@ -87,6 +112,9 @@ async function reserveMfaResend(ticket) {
   return throwOnError(result);
 }
 
+
+
+// Runs the release mfa resend operation.
 async function releaseMfaResend(ticket, previousResendAvailableAt) {
   const result = await supabase.rpc('release_mfa_resend', {
     p_ticket_hash: hashOpaqueToken(ticket),
@@ -95,6 +123,9 @@ async function releaseMfaResend(ticket, previousResendAvailableAt) {
   return throwOnError(result);
 }
 
+
+
+// Runs the complete mfa resend operation.
 async function completeMfaResend(ticket, otpHash) {
   const result = await supabase.rpc('complete_mfa_resend', {
     p_ticket_hash: hashOpaqueToken(ticket),
@@ -103,6 +134,9 @@ async function completeMfaResend(ticket, otpHash) {
   return throwOnError(result);
 }
 
+
+
+// Runs the invalidate mfa ticket operation.
 async function invalidateMfaTicket(ticket) {
   const { error } = await supabase
     .from('mfa_tickets')
@@ -112,6 +146,9 @@ async function invalidateMfaTicket(ticket) {
   if (error) throw error;
 }
 
+
+
+// Runs the create password reset token operation.
 async function createPasswordResetToken(userId, token, expiresAt) {
   await opportunisticCleanup();
   const result = await supabase.rpc('create_teacher_password_reset_token', {
@@ -122,6 +159,9 @@ async function createPasswordResetToken(userId, token, expiresAt) {
   return throwOnError(result);
 }
 
+
+
+// Runs the get password reset token operation.
 async function getPasswordResetToken(token) {
   const { data, error } = await supabase
     .from('password_reset_tokens')
@@ -132,6 +172,9 @@ async function getPasswordResetToken(token) {
   return data || null;
 }
 
+
+
+// Runs the consume password reset token operation.
 async function consumePasswordResetToken(token) {
   const result = await supabase.rpc('consume_teacher_password_reset_token', {
     p_token_hash: hashOpaqueToken(token),
@@ -139,6 +182,9 @@ async function consumePasswordResetToken(token) {
   return throwOnError(result);
 }
 
+
+
+// Runs the get password history operation.
 async function getPasswordHistory(userId) {
   if (userId == null) throw new Error('A user ID is required to read password history.');
   const { data, error } = await supabase
@@ -152,6 +198,9 @@ async function getPasswordHistory(userId) {
   return data || [];
 }
 
+
+
+// Runs the complete password reset operation.
 async function completePasswordReset(token, passwordHash, expectedOldHash, legacyHistoryHash) {
   const result = await supabase.rpc('complete_teacher_password_reset', {
     p_token_hash: hashOpaqueToken(token),
@@ -162,6 +211,9 @@ async function completePasswordReset(token, passwordHash, expectedOldHash, legac
   return throwOnError(result);
 }
 
+
+
+// Runs the change user password operation.
 async function changeUserPassword(userId, passwordHash, expectedOldHash, legacyHistoryHash) {
   const result = await supabase.rpc('change_user_password_with_history', {
     p_user_id: String(userId),
@@ -172,6 +224,9 @@ async function changeUserPassword(userId, passwordHash, expectedOldHash, legacyH
   return throwOnError(result);
 }
 
+
+
+// Runs the update supabase auth password by email operation.
 async function updateSupabaseAuthPasswordByEmail(email, password) {
   const normalizedEmail = String(email || '').trim().toLowerCase();
   if (!normalizedEmail) throw new Error('An email address is required to synchronize authentication.');
@@ -196,6 +251,9 @@ async function updateSupabaseAuthPasswordByEmail(email, password) {
   }
 }
 
+
+
+// Runs the revoke session token operation.
 async function revokeSessionToken(token, expiresAt) {
   if (!token) return;
   const { error } = await supabase.from('revoked_session_tokens').upsert({
@@ -206,6 +264,9 @@ async function revokeSessionToken(token, expiresAt) {
   if (error) throw error;
 }
 
+
+
+// Runs the is session token revoked operation.
 async function isSessionTokenRevoked(token) {
   if (!token) return false;
   const { data, error } = await supabase
@@ -218,6 +279,9 @@ async function isSessionTokenRevoked(token) {
   return Boolean(data);
 }
 
+
+
+// Runs the get session activity key operation.
 function getSessionActivityKey(sessionId) {
   if (typeof sessionId !== 'string' || !sessionId.trim()) {
     throw new Error('A session ID is required to track session activity.');
@@ -225,6 +289,9 @@ function getSessionActivityKey(sessionId) {
   return hashOpaqueToken(`session-activity:${sessionId}`);
 }
 
+
+
+// Runs the record session activity operation.
 async function recordSessionActivity(sessionId) {
   const now = Date.now();
   const { error } = await supabase.from('revoked_session_tokens').upsert({
@@ -235,6 +302,9 @@ async function recordSessionActivity(sessionId) {
   if (error) throw error;
 }
 
+
+
+// Runs the is session activity active operation.
 async function isSessionActivityActive(sessionId) {
   const { data, error } = await supabase
     .from('revoked_session_tokens')
@@ -245,6 +315,9 @@ async function isSessionActivityActive(sessionId) {
   return Boolean(data && Date.parse(data.expires_at) > Date.now());
 }
 
+
+
+// Runs the expire session activity operation.
 async function expireSessionActivity(sessionId) {
   const { error } = await supabase
     .from('revoked_session_tokens')
@@ -253,6 +326,9 @@ async function expireSessionActivity(sessionId) {
   if (error) throw error;
 }
 
+
+
+// Runs the revoke user sessions operation.
 async function revokeUserSessions(userId, revokedBefore = new Date()) {
   if (userId == null) return;
   const timestamp = revokedBefore instanceof Date
@@ -266,6 +342,9 @@ async function revokeUserSessions(userId, revokedBefore = new Date()) {
   if (error) throw error;
 }
 
+
+
+// Runs the is user session revoked operation.
 async function isUserSessionRevoked(userId, issuedAtMs) {
   if (userId == null || !Number.isFinite(Number(issuedAtMs))) return false;
   const { data, error } = await supabase
@@ -278,6 +357,9 @@ async function isUserSessionRevoked(userId, issuedAtMs) {
   return Number(issuedAtMs) < Date.parse(data.revoked_before);
 }
 
+
+
+// Runs the consume rate limit operation.
 async function consumeRateLimit(scope, subject, limit, windowSeconds) {
   const result = await supabase.rpc('consume_auth_rate_limit', {
     p_scope: String(scope),
@@ -288,6 +370,9 @@ async function consumeRateLimit(scope, subject, limit, windowSeconds) {
   return throwOnError(result);
 }
 
+
+
+// Runs the get rate limit status operation.
 async function getRateLimitStatus(scope, subject, limit, windowSeconds) {
   const { data, error } = await supabase
     .from('auth_rate_limits')
@@ -309,6 +394,9 @@ async function getRateLimitStatus(scope, subject, limit, windowSeconds) {
   };
 }
 
+
+
+// Runs the clear rate limit operation.
 async function clearRateLimit(scope, subject) {
   const { error } = await supabase
     .from('auth_rate_limits')

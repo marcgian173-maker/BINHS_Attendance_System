@@ -1,12 +1,4 @@
-/**
- * server.js — Main Backend Server Entrypoint
- * Bulacnin Integrated National High School
- * IoT-Based Automated Attendance Monitoring System
- * 
- * Framework: Express.js on Node.js runtime
- * Database: Supabase PostgreSQL (Cloud)
- * Security: Strict CORS, Rate Limiting, Signed Session Tokens, RBAC
- */
+// Main server: starts the web application and connects browser, API, and device features.
 const path = require('path');
 const APP_DIR = path.join(__dirname, 'ATTENDANCE SYSTEM');
 const BACKEND_DIR = path.join(APP_DIR, 'backend');
@@ -23,6 +15,9 @@ const apiRoutes = require(path.join(BACKEND_DIR, 'routes', 'apiRoutes'));
 const { supabase } = require(path.join(BACKEND_DIR, 'config', 'supabase'));
 const { notFoundHandler, errorHandler } = require(path.join(BACKEND_DIR, 'middleware', 'errorHandler'));
 
+
+
+// Runs the validate production environment operation.
 function validateProductionEnvironment() {
   if (process.env.NODE_ENV !== 'production') return;
 
@@ -39,12 +34,16 @@ const PORT = process.env.PORT || 3000;
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
+
+
+// Runs the redact url for log operation.
 function redactUrlForLog(rawUrl) {
   return String(rawUrl || '').replace(
     /([?&](?:token|stream_token|device_key|ticket|key|password)=)[^&]*/gi,
     '$1[REDACTED]'
   );
 }
+
 
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -57,6 +56,7 @@ app.use((req, res, next) => {
   }
   next();
 });
+
 
 app.use((req, res, next) => {
   if (
@@ -83,9 +83,7 @@ app.use((req, res, next) => {
   return res.redirect(308, `${origin}${req.originalUrl}`);
 });
 
-// ==========================================
-// 1. CORS CONFIGURATION
-// ==========================================
+
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:3000,http://127.0.0.1:3000,http://localhost:5500,http://127.0.0.1:5500')
   .split(',')
   .map((o) => o.trim())
@@ -99,7 +97,7 @@ app.use((req, res, next) => {
   const requestOrigin = `${req.protocol}://${req.get('host')}`;
   cors({
     origin: (origin, callback) => {
-      // Allow same-origin browser requests and non-browser device/server requests.
+
       if (!origin || origin === requestOrigin || allowedOrigins.indexOf(origin) !== -1) {
         return callback(null, true);
       }
@@ -111,12 +109,9 @@ app.use((req, res, next) => {
   })(req, res, next);
 });
 
-// ==========================================
-// 2. RATE LIMITING MIDDLEWARE
-// ==========================================
-// General API Rate Limiter
+
 const apiLimiter = rateLimit({
-  windowMs: 1 * 60 * 1000, // 1 minute
+  windowMs: 1 * 60 * 1000,
   max: 300,
   standardHeaders: true,
   legacyHeaders: false,
@@ -146,10 +141,10 @@ const apiLimiter = rateLimit({
   message: { error: 'Too many requests. Please slow down and try again shortly.' },
 });
 
-// Strict Login / Auth Rate Limiter
+
 const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 5, // Max 5 attempts per 15 minutes per IP
+  windowMs: 15 * 60 * 1000,
+  max: 5,
   standardHeaders: true,
   legacyHeaders: false,
   skip: (req) => process.env.NODE_ENV === 'test',
@@ -160,21 +155,21 @@ const authLimiter = rateLimit({
   },
 });
 
-// IoT Device Scan Rate Limiter
+
 const scanLimiter = rateLimit({
-  windowMs: 1 * 60 * 1000, // 1 minute
-  max: 120, // 2 scans per second max per IP/device
+  windowMs: 1 * 60 * 1000,
+  max: 120,
   standardHeaders: true,
   legacyHeaders: false,
   skip: (req) => process.env.NODE_ENV === 'test',
   message: { error: 'Scan rate limit exceeded. Please wait a moment.' },
 });
 
-// Body parsing middleware
+
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Request logger for debugging in development
+
 if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test') {
   app.use((req, res, next) => {
     console.log(`[${formatPHT(new Date(), { hour: 'numeric', minute: '2-digit', second: '2-digit' })} PHT] ${req.method} ${redactUrlForLog(req.originalUrl)}`);
@@ -182,59 +177,68 @@ if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test') {
   });
 }
 
-// Serve static frontend assets (css, js, images)
+
 app.use('/css', express.static(path.join(FRONTEND_DIR, 'css')));
 app.use('/js', express.static(path.join(FRONTEND_DIR, 'js')));
 app.use('/images', express.static(path.join(FRONTEND_DIR, 'images')));
 
-// ==========================================
-// 3. FRAMEWORK PAGE ROUTING
-// ==========================================
-// Root route: Redirect to login
+
+
+// Handles GET requests for /.
 app.get('/', (req, res) => {
   res.sendFile(path.join(PAGES_DIR, 'login.html'));
 });
 
-// Authentication and Portal Routes
+
+// Handles GET requests for ['/login', '/login.html'].
 app.get(['/login', '/login.html'], (req, res) => {
   res.sendFile(path.join(PAGES_DIR, 'login.html'));
 });
 
+
+// Handles GET requests for ['/otp-verification', '/otp-verification.html'].
 app.get(['/otp-verification', '/otp-verification.html'], (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.sendFile(path.join(PAGES_DIR, 'otp-verification.html'));
 });
 
+
+// Handles GET requests for ['/admin', '/admin.html'].
 app.get(['/admin', '/admin.html'], (req, res) => {
   res.sendFile(path.join(PAGES_DIR, 'admin.html'));
 });
 
+
+// Handles GET requests for ['/teacher', '/teacher.html'].
 app.get(['/teacher', '/teacher.html'], (req, res) => {
   res.sendFile(path.join(PAGES_DIR, 'teacher.html'));
 });
 
+
+// Handles GET requests for ['/kiosk', '/kiosk.html'].
 app.get(['/kiosk', '/kiosk.html'], (req, res) => {
   res.sendFile(path.join(PAGES_DIR, 'kiosk.html'));
 });
 
+
+// Handles GET requests for ['/reset-password', '/reset-password.html'].
 app.get(['/reset-password', '/reset-password.html'], (req, res) => {
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Cache-Control', 'no-store');
   res.sendFile(path.join(PAGES_DIR, 'reset-password.html'));
 });
 
-// ==========================================
-// 4. BACKEND API ROUTES
-// ==========================================
-// Pass rate limiters to API routes router
+
 app.use('/api', (req, res, next) => {
   req.rateLimiters = { authLimiter, scanLimiter, apiLimiter };
   next();
 });
 app.use('/api', apiLimiter, apiRoutes);
 
-// Server status / Health Check
+
+
+// Handles GET requests for /health.
 app.get('/health', async (req, res) => {
   const now = new Date();
   const { error } = await supabase.from('users').select('id').limit(1);
@@ -255,15 +259,11 @@ app.get('/health', async (req, res) => {
   });
 });
 
-// ==========================================
-// 5. ERROR HANDLING
-// ==========================================
+
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-// ==========================================
-// 6. SERVER START
-// ==========================================
+
 const server = app.listen(PORT, () => {
   console.log('====================================================');
   console.log(' BULACNIN INTEGRATED NATIONAL HIGH SCHOOL');
@@ -295,7 +295,7 @@ const server = app.listen(PORT, () => {
   }
 });
 
-// Keep HTTP keep-alive sockets open longer than ESP32-CAM heartbeat/preview intervals
+
 server.keepAliveTimeout = 15000;
 server.headersTimeout = 16000;
 

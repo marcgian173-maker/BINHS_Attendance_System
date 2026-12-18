@@ -1,4 +1,6 @@
+<!-- Otp Verification page: presents the interface and loads its browser-side behavior. -->
 <!DOCTYPE html>
+
 <html lang="en">
 
 <head>
@@ -14,13 +16,15 @@
 
 <body>
 
-  <!-- Decorative Corner Leaves -->
+
   <div class="leaf-corner leaf-top-left" aria-hidden="true"></div>
   <div class="leaf-corner leaf-bottom-left" aria-hidden="true"></div>
 
   <div class="page-container">
-    <main class="login-layout">
-      <!-- Left Hero Section -->
+
+<!-- Main content: holds the active page or dashboard view. -->
+<main class="login-layout">
+
       <section class="hero-section">
         <svg class="hero-decoration" viewBox="0 0 600 600" preserveAspectRatio="none" aria-hidden="true">
           <path class="hero-stripe" d="M0 0h115L0 115z" />
@@ -69,10 +73,9 @@
         </div>
       </section>
 
-      <!-- Right OTP Verification Section -->
+
       <section class="form-section">
         <div class="card">
-          <!-- Crest / Logo Header -->
           <div class="logo-wrapper">
             <img class="school-logo" src="images/school-logo.png" alt="Bulacnin Integrated National High School logo">
           </div>
@@ -80,7 +83,7 @@
           <h2 class="card-title">Enter Verification Code</h2>
           <p class="card-subtitle">We sent a 6-digit OTP code to verify your identity.</p>
 
-          <!-- Email Information Banner -->
+
           <div class="mfa-info-banner">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
@@ -91,7 +94,7 @@
             </div>
           </div>
 
-          <!-- Timer & Attempts Status Row -->
+
           <div class="mfa-timer-row">
             <div id="countdownPill" class="mfa-countdown-pill">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -105,7 +108,7 @@
             </div>
           </div>
 
-          <!-- OTP Form -->
+
           <form id="otpForm" novalidate autocomplete="off">
             <div class="otp-container" id="otpInputsGroup">
               <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]*" data-idx="0" autofocus required aria-label="Digit 1">
@@ -116,7 +119,7 @@
               <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]*" data-idx="5" required aria-label="Digit 6">
             </div>
 
-            <!-- Error Alert Box -->
+
             <div id="error" class="error-msg" role="alert">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10" />
@@ -126,7 +129,7 @@
               <span id="error-text">Invalid code. Please try again.</span>
             </div>
 
-            <!-- Submit Button -->
+
             <div class="act" style="margin-top: 1.25rem;">
               <button class="btn" id="submit" type="submit">
                 <span id="label">Verify & Continue</span>
@@ -137,7 +140,7 @@
               </button>
             </div>
 
-            <!-- Resend Code Section with 60s Cooldown -->
+
             <div class="mfa-resend-row">
               <span>Didn't receive the code?</span>
               <button type="button" id="resendBtn" class="mfa-resend-btn" disabled>
@@ -145,7 +148,7 @@
               </button>
             </div>
 
-            <!-- Back to Login Link -->
+
             <div style="text-align: center;">
               <a href="login.html" class="mfa-back-link">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -160,6 +163,7 @@
       </section>
     </main>
   </div>
+
 
   <script src="js/otp-verification.js"></script>
 </body>

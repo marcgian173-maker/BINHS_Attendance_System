@@ -1,12 +1,21 @@
+// Middleware: checks requests before they reach the protected application logic.
 const crypto = require('crypto');
 const { getFingerprintSupabase } = require('../config/fingerprintSupabase');
 
+
+
+
+// Runs the safe equal operation.
 function safeEqual(left, right) {
   const a = Buffer.from(String(left || ''));
   const b = Buffer.from(String(right || ''));
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+
+
+
+// Runs the configured device key operation.
 function configuredDeviceKey(deviceId) {
   let keys;
   try {
@@ -19,6 +28,10 @@ function configuredDeviceKey(deviceId) {
   return keys && typeof keys === 'object' && !Array.isArray(keys) ? keys[deviceId] : null;
 }
 
+
+
+
+// Runs the fingerprint device auth operation.
 async function fingerprintDeviceAuth(req, res, next) {
   const body = req.body || {};
   const deviceId = String(req.params.deviceId || body.device_id || req.headers['x-device-id'] || '').trim();

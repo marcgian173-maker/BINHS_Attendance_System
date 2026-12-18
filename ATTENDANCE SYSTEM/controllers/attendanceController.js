@@ -1,7 +1,4 @@
-/**
- * server/controllers/attendanceController.js
- * Controller for attendance records and IoT device scans (ESP32/ESP32-CAM).
- */
+// Controller module: handles requests, validates input, and sends responses for this feature.
 const { supabase } = require('../backend/config/supabase');
 const attendanceService = require('../backend/services/attendanceService');
 const attendanceSessionService = require('../backend/services/attendanceSessionService');
@@ -14,11 +11,19 @@ const {
 } = require('../backend/utils/time');
 const { validateManualAttendanceSchedule } = require('../backend/utils/scheduleValidation');
 
+
+
+
+// Runs the get teacher assignments operation.
 async function getTeacherAssignments(req) {
   if (!req.user || req.user.role !== 'Teacher') return null;
   return supabaseService.getTeacherAssignments(req.user.id || req.user.user_id);
 }
 
+
+
+
+// Runs the map attendance record operation.
 function mapAttendanceRecord(record) {
   const student = record.students || {};
   const section = Array.isArray(student.sections) ? student.sections[0] || {} : student.sections || {};
@@ -51,6 +56,7 @@ function mapAttendanceRecord(record) {
 }
 
 const attendanceController = {
+
   async startSession(req, res, next) {
     try {
       const assignmentId = Number(req.body && req.body.assignment_id);
@@ -58,6 +64,7 @@ const attendanceController = {
         return res.status(400).json({ error: 'assignment_id must be a positive integer.' });
       }
       const teacherId = req.user && (req.user.id || req.user.user_id);
+
       const assignments = await getTeacherAssignments(req);
       const matched = (assignments || []).find((a) => String(a.id) === String(assignmentId));
       if (!matched) {
@@ -75,12 +82,14 @@ const attendanceController = {
     }
   },
 
+
   async endSession(req, res, next) {
     try {
       const assignmentId = Number(req.body && req.body.assignment_id);
       if (!Number.isSafeInteger(assignmentId) || assignmentId < 1) {
         return res.status(400).json({ error: 'assignment_id must be a positive integer.' });
       }
+
       const assignments = await getTeacherAssignments(req);
       const matched = (assignments || []).find((a) => String(a.id) === String(assignmentId));
       if (!matched) {
@@ -94,12 +103,14 @@ const attendanceController = {
     }
   },
 
+
   async getSessionStatus(req, res, next) {
     try {
       const assignmentId = Number(req.query && req.query.assignment_id);
       if (!Number.isSafeInteger(assignmentId) || assignmentId < 1) {
         return res.status(400).json({ error: 'assignment_id must be a positive integer.' });
       }
+
       const assignments = await getTeacherAssignments(req);
       const matched = (assignments || []).find((a) => String(a.id) === String(assignmentId));
       if (!matched) {
@@ -113,14 +124,12 @@ const attendanceController = {
     }
   },
 
-  /**
-   * IoT Device Scan endpoint for ESP32 and ESP32-CAM
-   * Accepts { student_id, method, timestamp, assignment_id, device_key }
-   */
+
   async deviceScan(req, res, next) {
     try {
       const payload = req.body || {};
       const scanPayload = { ...payload };
+
       delete scanPayload.preloadedStudent;
       const device_key = req.headers['x-device-key'] || payload.device_key;
       const result = await attendanceService.processDeviceScan({
@@ -146,12 +155,10 @@ const attendanceController = {
     }
   },
 
-  /**
-   * List attendance records with optional filters (date, section_id, status)
-   */
+
   async list(req, res, next) {
     try {
-      // Check if this is a query-based device_scan from legacy code (e.g. ?action=device_scan)
+
       if (req.query && req.query.action === 'device_scan' && req.method === 'POST') {
         return attendanceController.deviceScan(req, res, next);
       }
@@ -175,10 +182,12 @@ const attendanceController = {
           })));
       }
 
+
       const { date, section_id, status, limit, assignment_id, q, method, subject_name } = req.query;
       if (date !== undefined && !isValidDate(date)) {
         return res.status(400).json({ error: 'date must be a valid YYYY-MM-DD date.' });
       }
+
       const assignments = await getTeacherAssignments(req);
       if (limit !== undefined && (!/^\d+$/.test(String(limit)) || Number(limit) < 1)) {
         return res.status(400).json({ error: 'limit must be a positive integer.' });
@@ -221,6 +230,7 @@ const attendanceController = {
             String(student.student_id || '').toLowerCase().includes(search);
         });
       }
+
       await supabaseService.attachFreshFaceImageUrls(
         records.map((record) => record && record.students).filter(Boolean)
       );
@@ -237,9 +247,7 @@ const attendanceController = {
     }
   },
 
-  /**
-   * Manual attendance creation (from Teacher or Admin portal)
-   */
+
   async create(req, res, next) {
     try {
       const { student_id, section_id, date, status, method, notes, assignment_id, time_in } = req.body;
@@ -251,12 +259,13 @@ const attendanceController = {
         return res.status(400).json({ error: 'status must be Present, Late, Absent, or Excused.' });
       }
 
-      // Check if student is active
+
       const student = await supabaseService.getStudentById(student_id);
       if (!student) return res.status(404).json({ error: 'Student not found.' });
       if (section_id && String(section_id) !== String(student.section_id)) {
         return res.status(400).json({ error: 'section_id does not match the selected student.' });
       }
+
       const assignments = await getTeacherAssignments(req);
       let selectedAssignmentId = assignment_id || null;
       let assignmentRecord = null;
@@ -316,6 +325,7 @@ const attendanceController = {
         return res.status(400).json({ error: 'Invalid attendance method.' });
       }
 
+
       if (attendanceMethod === 'Manual' && (hasExplicitTimeIn || status === 'Present' || status === 'Late')) {
         let sectionSchedule = null;
         if (student.section_id && (
@@ -344,7 +354,7 @@ const attendanceController = {
         }
       }
 
-      // Check duplicate
+
       const duplicate = await supabaseService.checkDuplicateAttendance(student_id, scanDate, selectedAssignmentId);
       if (duplicate) {
         return res.status(409).json({
@@ -379,9 +389,7 @@ const attendanceController = {
     }
   },
 
-  /**
-   * Correct or update existing attendance status
-   */
+
   async update(req, res, next) {
     try {
       const id = req.params.id || req.query.id;
@@ -405,6 +413,7 @@ const attendanceController = {
       if (!existing) {
         return res.status(404).json({ error: 'Attendance record not found.' });
       }
+
 
       const assignments = await getTeacherAssignments(req);
       if (assignments) {
@@ -455,9 +464,7 @@ const attendanceController = {
     }
   },
 
-  /**
-   * Delete attendance record
-   */
+
   async delete(req, res, next) {
     try {
       const id = req.params.id || req.query.id;

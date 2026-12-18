@@ -1,11 +1,8 @@
-/**
- * js/otp-verification.js
- * Client-side Multi-Factor Authentication (OTP Verification) Handler
- */
+// Browser module: handles otp verification page behavior and communicates with backend APIs.
 (function () {
   'use strict';
 
-  // 1. Validate pending MFA session
+
   var rawMfa = sessionStorage.getItem('att_mfa_pending');
   if (!rawMfa) {
     window.location.replace('login.html');
@@ -27,7 +24,6 @@
     return;
   }
 
-  // DOM Elements
   var emailDisplay = document.getElementById('mfaEmailDisplay');
   var timerDisplay = document.getElementById('timerDisplay');
   var countdownPill = document.getElementById('countdownPill');
@@ -41,17 +37,19 @@
   var errorBox = document.getElementById('error');
   var errorText = document.getElementById('error-text');
 
-  // Display user email
   if (emailDisplay) {
     emailDisplay.textContent = mfaData.masked_email || mfaData.email || 'your registered email';
   }
 
-  // API Endpoint Resolver
+
+  // Runs the get api endpoint operation.
   function getApiEndpoint(route) {
     return route;
   }
 
-  // Error handling
+
+
+  // Runs the show error operation.
   function showError(msg) {
     if (!errorBox || !errorText) return;
     errorText.textContent = msg || 'An error occurred during verification.';
@@ -66,6 +64,8 @@
     }, 1000);
   }
 
+
+  // Runs the clear error operation.
   function clearError() {
     if (errorBox) errorBox.classList.remove('show');
     otpInputs.forEach(function (input) {
@@ -73,12 +73,12 @@
     });
   }
 
-  // --------------------------------------------------------------------------
-  // 2. Five-Minute (5:00) Expiration Countdown Timer
-  // --------------------------------------------------------------------------
+
   var expiryTimestamp = mfaData.expires_at || (Date.now() + 5 * 60 * 1000);
   var expiryInterval = null;
 
+
+  // Runs the update expiry countdown operation.
   function updateExpiryCountdown() {
     var now = Date.now();
     var remainingSeconds = Math.max(0, Math.ceil((expiryTimestamp - now) / 1000));
@@ -105,6 +105,8 @@
     }
   }
 
+
+  // Runs the start expiry timer operation.
   function startExpiryTimer() {
     if (expiryInterval) clearInterval(expiryInterval);
     updateExpiryCountdown();
@@ -113,12 +115,12 @@
 
   startExpiryTimer();
 
-  // --------------------------------------------------------------------------
-  // 3. Sixty-Second (60s) Resend Cooldown Timer
-  // --------------------------------------------------------------------------
+
   var resendCooldownSeconds = 60;
   var resendInterval = null;
 
+
+  // Runs the update resend cooldown operation.
   function updateResendCooldown() {
     if (resendCooldownSeconds > 0) {
       resendCooldownSeconds -= 1;
@@ -132,6 +134,8 @@
     }
   }
 
+
+  // Runs the start resend cooldown operation.
   function startResendCooldown(seconds) {
     resendCooldownSeconds = (typeof seconds === 'number') ? seconds : 60;
     if (resendInterval) clearInterval(resendInterval);
@@ -142,11 +146,8 @@
 
   startResendCooldown(mfaData.cooldown_remaining || 60);
 
-  // --------------------------------------------------------------------------
-  // 4. Six-Box OTP Input Interactions (Auto-Advance, Backspace, Paste)
-  // --------------------------------------------------------------------------
+
   otpInputs.forEach(function (input, index) {
-    // Only accept numeric characters
     input.addEventListener('input', function (e) {
       clearError();
       var val = input.value.replace(/[^0-9]/g, '');
@@ -161,15 +162,12 @@
         input.classList.remove('is-filled');
       }
 
-      // Check if all 6 boxes are filled
       var currentCode = otpInputs.map(function (inp) { return inp.value; }).join('');
       if (currentCode.length === 6) {
-        // Automatically trigger verification on last digit
         submitOtp(currentCode);
       }
     });
 
-    // Handle backspace navigation
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Backspace') {
         if (!input.value && index > 0) {
@@ -187,7 +185,6 @@
       }
     });
 
-    // Paste handler for seamless copy-pasting of full code
     input.addEventListener('paste', function (e) {
       e.preventDefault();
       clearError();
@@ -211,16 +208,15 @@
     });
   });
 
-  // Focus the first input automatically
   if (otpInputs[0]) {
     setTimeout(function () { otpInputs[0].focus(); }, 150);
   }
 
-  // --------------------------------------------------------------------------
-  // 5. Submit & Verify OTP
-  // --------------------------------------------------------------------------
+
   var isSubmitting = false;
 
+
+  // Runs the submit otp operation.
   function submitOtp(code) {
     if (isSubmitting) return;
 
@@ -253,7 +249,6 @@
         if (result.ok && result.data && result.data.ok) {
           var data = result.data;
 
-          // MFA Verified successfully! Store full authenticated session
           var session = {
             ok: true,
             role: data.role,
@@ -287,7 +282,6 @@
           return;
         }
 
-        // Verification failed
         if (submitBtn) submitBtn.disabled = false;
         if (submitLabel) submitLabel.textContent = 'Verify & Continue';
 
@@ -298,7 +292,7 @@
           attemptsText.textContent = errData.remainingAttempts + ' attempt' + (errData.remainingAttempts === 1 ? '' : 's') + ' remaining';
         }
 
-        // Handle lockout (5 failed attempts)
+
         if (errData.locked || result.status === 429) {
           sessionStorage.removeItem('att_mfa_pending');
           otpInputs.forEach(function (inp) { inp.disabled = true; });
@@ -311,7 +305,6 @@
         }
 
         showError(errMsg);
-        // Clear and focus on first input
         otpInputs.forEach(function (inp) {
           inp.value = '';
           inp.classList.remove('is-filled');
@@ -334,9 +327,7 @@
     });
   }
 
-  // --------------------------------------------------------------------------
-  // 6. Resend Code Handler
-  // --------------------------------------------------------------------------
+
   if (resendBtn) {
     resendBtn.addEventListener('click', function () {
       if (resendBtn.disabled) return;
@@ -357,7 +348,6 @@
         })
         .then(function (result) {
           if (result.ok && result.data && result.data.ok) {
-            // Reset OTP inputs
             otpInputs.forEach(function (inp) {
               inp.value = '';
               inp.classList.remove('is-filled');
@@ -365,22 +355,17 @@
             });
             if (submitBtn) submitBtn.disabled = false;
 
-            // Reset 5-minute expiry timer
             expiryTimestamp = result.data.expires_at || (Date.now() + 5 * 60 * 1000);
             mfaData.expires_at = expiryTimestamp;
             sessionStorage.setItem('att_mfa_pending', JSON.stringify(mfaData));
             startExpiryTimer();
 
-            // Reset attempts pill
             if (attemptsText) attemptsText.textContent = '5 attempts remaining';
 
-            // Start 60-second cooldown
             startResendCooldown(result.data.cooldown_remaining || 60);
 
-            // Focus on first box
             if (otpInputs[0]) otpInputs[0].focus();
 
-            // Display success status banner
             if (errorBox && errorText) {
               errorBox.className = 'success-msg show';
               errorText.textContent = 'A fresh 6-digit code has been sent to your email. Please check your inbox.';

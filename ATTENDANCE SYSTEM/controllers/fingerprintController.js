@@ -1,3 +1,4 @@
+// Controller module: handles requests, validates input, and sends responses for this feature.
 const { getFingerprintSupabase } = require('../backend/config/fingerprintSupabase');
 const fingerprintService = require('../backend/services/fingerprintService');
 const attendanceService = require('../backend/services/attendanceService');
@@ -5,16 +6,26 @@ const supabaseService = require('../backend/services/supabaseService');
 const deviceFeedbackService = require('../backend/services/deviceFeedbackService');
 const { isValidDate } = require('../backend/utils/time');
 
+
+
+// Runs the http error operation.
 function httpError(status, message) {
   const error = new Error(message);
   error.status = status;
   return error;
 }
 
+
+
+// Runs the can manage student operation.
 function canManageStudent(req) {
   return req.user && (req.user.role === 'Administrator' || req.user.role === 'Teacher');
 }
 
+
+
+
+// Runs the assert teacher student scope operation.
 async function assertTeacherStudentScope(req, student) {
   if (req.user.role === 'Administrator') return;
   const section = Array.isArray(student.sections) ? student.sections[0] : student.sections;
@@ -25,10 +36,17 @@ async function assertTeacherStudentScope(req, student) {
   }
 }
 
+
+
+// Runs the valid enrollment id operation.
 function validEnrollmentId(value) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || ''));
 }
 
+
+
+
+// Runs the get authorized enrollment operation.
 async function getAuthorizedEnrollment(req) {
   if (!validEnrollmentId(req.params.enrollmentId)) {
     throw httpError(400, 'A valid enrollment ID is required.');
@@ -45,6 +63,7 @@ async function getAuthorizedEnrollment(req) {
 }
 
 const fingerprintController = {
+
   async listDevices(req, res, next) {
     try {
       return res.json({ devices: await fingerprintService.listActiveDevices() });
@@ -53,6 +72,7 @@ const fingerprintController = {
     }
   },
 
+
   async listDeviceStatuses(req, res, next) {
     try {
       return res.json({ devices: await fingerprintService.listDeviceStatuses() });
@@ -60,6 +80,7 @@ const fingerprintController = {
       return next(err);
     }
   },
+
 
   async listFingerprintRoster(req, res, next) {
     try {
@@ -80,6 +101,7 @@ const fingerprintController = {
       return next(err);
     }
   },
+
 
   async createEnrollment(req, res, next) {
     try {
@@ -118,6 +140,7 @@ const fingerprintController = {
     }
   },
 
+
   async getEnrollmentStatus(req, res, next) {
     try {
       const { enrollment, student } = await getAuthorizedEnrollment(req);
@@ -146,6 +169,7 @@ const fingerprintController = {
     }
   },
 
+
   async cancelEnrollment(req, res, next) {
     try {
       const { enrollment } = await getAuthorizedEnrollment(req);
@@ -165,6 +189,7 @@ const fingerprintController = {
     }
   },
 
+
   async getDeviceCommand(req, res, next) {
     try {
       const result = await fingerprintService.getPendingCommand(req.fingerprintDevice.deviceId);
@@ -177,6 +202,7 @@ const fingerprintController = {
       return next(err);
     }
   },
+
 
   async updateEnrollmentProgress(req, res, next) {
     try {
@@ -207,6 +233,7 @@ const fingerprintController = {
     }
   },
 
+
   async completeEnrollment(req, res, next) {
     try {
       if (!validEnrollmentId(req.params.enrollmentId)) {
@@ -225,7 +252,7 @@ const fingerprintController = {
         errorMessage: body.error,
       });
 
-      // Log fingerprint enrollment result
+
       try {
         const enrollment = await fingerprintService.getEnrollment(req.params.enrollmentId);
         const student = enrollment ? await supabaseService.getStudentById(enrollment.student_id) : null;
@@ -241,7 +268,7 @@ const fingerprintController = {
             : `Failed to update a student's registered fingerprint data: ${studentLabel}.`,
           result: status === 'succeeded' ? 'Success' : 'Failed',
         });
-      } catch (_logErr) { /* best-effort logging */ }
+      } catch (_logErr) {}
 
       return res.json({
         enrollment_id: result.id,
@@ -254,6 +281,7 @@ const fingerprintController = {
       return next(err);
     }
   },
+
 
   async completeDeviceCommand(req, res, next) {
     try {
@@ -276,6 +304,7 @@ const fingerprintController = {
       return next(err);
     }
   },
+
 
   async listScanEvents(req, res, next) {
     try {
@@ -326,6 +355,7 @@ const fingerprintController = {
     }
   },
 
+
   async attendanceScan(req, res, next) {
     const deviceId = req.fingerprintDevice.deviceId;
     const body = req.body || {};
@@ -334,6 +364,7 @@ const fingerprintController = {
     const scanStatus = body.scan_status || 'matched';
     const scanReason = body.scan_reason || null;
     const suppliedTimestamp = body.scanned_at;
+
 
     if (!/^[A-Za-z0-9._:-]{1,100}$/.test(eventId)) {
       return res.status(400).json({ error: 'event_id is required and must be 1-100 safe characters.' });
@@ -371,6 +402,7 @@ const fingerprintController = {
     let student = null;
     let eventScanStatus = scanStatus;
     try {
+
       if (scanStatus === 'matched') {
         mapping = await fingerprintService.getStudentForSlot(deviceId, sensorSlot);
         if (!mapping) eventScanStatus = 'failed';
@@ -411,6 +443,7 @@ const fingerprintController = {
             method: 'Fingerprint',
             scanned_at: suppliedTimestamp || new Date().toISOString(),
           };
+
 
       const event = await fingerprintService.beginScanEvent({
         deviceId,
@@ -464,6 +497,7 @@ const fingerprintController = {
       if (!student || student.is_active === false || student.is_active === 0) {
         throw httpError(422, 'Student is unavailable or inactive.');
       }
+
 
       let result;
       let statusCode = 200;

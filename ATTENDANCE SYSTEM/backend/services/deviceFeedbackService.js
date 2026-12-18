@@ -1,10 +1,11 @@
+// Service module: contains reusable business logic and data operations for the attendance system.
 'use strict';
 
-/**
- * In-memory feedback bridge so facial recognition events from the ESP32-CAM
- * (and server-side registration/attendance outcomes) can be delivered to the
- * ESP32 terminal driving the I2C 1602 LCD and passive buzzer.
- */
+
+
+
+
+
 
 const FEEDBACK_TTL_MS = 30000;
 const MAX_QUEUE_SIZE = 30;
@@ -13,12 +14,18 @@ let nextSeq = 0;
 const feedbackQueue = [];
 const lastDeliveredSeqByDevice = new Map();
 
+
+
+// Runs the prune expired operation.
 function pruneExpired(now = Date.now()) {
   while (feedbackQueue.length > 0 && now - feedbackQueue[0].createdAt > FEEDBACK_TTL_MS) {
     feedbackQueue.shift();
   }
 }
 
+
+
+// Runs the push feedback operation.
 function pushFeedback({
   source = 'face',
   event,
@@ -50,6 +57,9 @@ function pushFeedback({
   return entry;
 }
 
+
+
+// Runs the consume feedback operation.
 function consumeFeedback(deviceId) {
   const key = String(deviceId || '').trim() || 'default';
   pruneExpired();

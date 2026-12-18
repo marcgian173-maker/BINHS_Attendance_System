@@ -1,10 +1,9 @@
-/**
- * server/backend/services/attendanceSessionService.js
- * Tracks active teacher-started attendance sessions per class assignment.
- */
-
+// Service module: contains reusable business logic and data operations for the attendance system.
 const activeSessions = new Map();
 
+
+
+// Runs the normalize id operation.
 function normalizeId(value) {
   const num = Number(value);
   return Number.isSafeInteger(num) && num > 0 ? String(num) : null;

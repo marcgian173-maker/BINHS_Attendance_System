@@ -1,7 +1,4 @@
-/**
- * server/services/attendanceService.js
- * Business logic for attendance recording, duplicate prevention, and late cutoff evaluation.
- */
+// Service module: contains reusable business logic and data operations for the attendance system.
 const crypto = require('crypto');
 const { supabase } = require('../config/supabase');
 const supabaseService = require('./supabaseService');
@@ -15,14 +12,17 @@ const {
 const { classifyAttendanceTime } = require('../utils/scheduleValidation');
 const { excludeArchived } = require('../utils/archiveHelpers');
 
+
+
+// Runs the normalize time string operation.
 function normalizeTimeString(value) {
   return String(value || '').trim().slice(0, 8);
 }
 
 const attendanceService = {
-  /**
-   * Process a scan event coming from IoT devices (ESP32 / ESP32-CAM) or the web kiosk.
-   */
+
+
+
   async processDeviceScan({
     student_id,
     method,
@@ -32,7 +32,7 @@ const attendanceService = {
     device_authenticated = false,
     preloadedStudent,
   }) {
-    // 0. Validate IoT Device Key for hardware and kiosk scanners
+
     const providedKey = (device_key || '').trim();
     let matchedDevice = null;
 
@@ -99,7 +99,7 @@ const attendanceService = {
     }
     const resolvedMethod = method || 'Fingerprint';
 
-    // 1. Resolve student by external string student_id (e.g., '24-3445')
+
     const student = preloadedStudent || await supabaseService.getStudentByExternalId(student_id);
     if (!student) {
       throw { status: 404, message: `Student with ID "${student_id}" was not found.` };
@@ -125,7 +125,7 @@ const attendanceService = {
     const scanDate = scanDateTime.date;
     const scanTime = scanDateTime.time;
 
-    // 2. Resolve Subject Assignment from teacher_sections if not explicitly provided
+
     const hasAssignmentId = assignment_id !== undefined && assignment_id !== null && String(assignment_id).trim() !== '';
     const requestedAssignmentId = hasAssignmentId ? Number(assignment_id) : null;
     if (hasAssignmentId && (!Number.isSafeInteger(requestedAssignmentId) || requestedAssignmentId < 1)) {
@@ -224,7 +224,7 @@ const attendanceService = {
       };
     }
 
-    // 2b. Verify the assigned teacher has started an active attendance session for this assignment
+
     if (!attendanceSessionService.isSessionActive(resolvedAssignmentId, assignmentRecord)) {
       throw {
         status: 403,
@@ -235,7 +235,7 @@ const attendanceService = {
       };
     }
 
-    // 3. Resolve Schedule from teacher_sections / attendance_schedules and validate day, start, late cutoff, and end time
+
     let status = 'Present';
     let sectionSchedule = null;
 
@@ -301,7 +301,7 @@ const attendanceService = {
       };
     }
 
-    // 4. Duplicate Attendance Check (after schedule validation)
+
     const existing = await supabaseService.checkDuplicateAttendance(
       student.id,
       scanDate,
@@ -325,7 +325,7 @@ const attendanceService = {
 
     status = classifyAttendanceTime(scanTime, scheduleInfo);
 
-    // 5. Record attendance to Supabase
+
     const recordPayload = {
       student_id: student.id,
       assignment_id: resolvedAssignmentId,
@@ -364,7 +364,7 @@ const attendanceService = {
       throw err;
     }
 
-    // 5. Create activity log
+
     await supabaseService.createLog({
       action: 'Biometric Attendance',
       category: 'Attendance',

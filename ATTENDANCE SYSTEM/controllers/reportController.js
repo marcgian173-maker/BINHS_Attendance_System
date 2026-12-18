@@ -1,13 +1,14 @@
-/**
- * server/controllers/reportController.js
- * Generates aggregated attendance reports and CSV/Excel exports.
- */
+// Controller module: handles requests, validates input, and sends responses for this feature.
 const { supabase } = require('../backend/config/supabase');
 const supabaseService = require('../backend/services/supabaseService');
 const { addDays, daysInMonth, getPhilippineDate, isValidDate } = require('../backend/utils/time');
 const { buildAttendanceReportDescription } = require('../backend/utils/attendanceReportLog');
 const { excludeArchived } = require('../backend/utils/archiveHelpers');
 
+
+
+
+// Runs the log report action operation.
 async function logReportAction(req, action) {
   await supabaseService.createLog({
     user_id: req.user.id || req.user.user_id,
@@ -20,6 +21,10 @@ async function logReportAction(req, action) {
   });
 }
 
+
+
+
+// Runs the sanitize csv operation.
 function sanitizeCsv(val) {
   if (val == null) return '';
   let str = String(val).replace(/"/g, '""');
@@ -29,6 +34,10 @@ function sanitizeCsv(val) {
   return str;
 }
 
+
+
+
+// Runs the get date range operation.
 function getDateRange(query) {
   const reportType = query.type || 'Daily';
   const reportDate = query.date || query.date_to || query.date_from || getPhilippineDate();
@@ -60,10 +69,12 @@ function getDateRange(query) {
 const reportController = {
   sanitizeCsv,
   getDateRange,
+
   async generate(req, res, next) {
     try {
       const { section_id, format, student_id, assignment_id, subject_name } = req.query;
       const { reportType, startDate, endDate } = getDateRange(req.query);
+
 
       const isTeacher = req.user && req.user.role === 'Teacher';
       const assignments = isTeacher
@@ -116,6 +127,7 @@ const reportController = {
         subjectAssignmentIds = (subjectAssignRows || []).map((row) => String(row.id));
       }
 
+
       const [studentsRaw, attendanceRecords] = await Promise.all([
         studentQuery ? supabaseService.getAllRows(studentQuery) : Promise.resolve([]),
         supabaseService.getAllRows(attendanceQuery),
@@ -127,6 +139,7 @@ const reportController = {
         if (subjectAssignmentIds !== null && subjectAssignmentIds.indexOf(String(record.assignment_id)) < 0) return false;
         return true;
       });
+
       const studentMap = {};
       students.forEach((student) => {
         studentMap[String(student.id)] = {
@@ -160,7 +173,7 @@ const reportController = {
         ? (req.query.activity === 'exported' ? 'Exported Excel' : '')
         : (req.query.activity === 'generated' ? 'Generated Report' : '');
 
-      // If user requested CSV/Excel export
+
       if (format === 'csv' || req.query.export === '1' || req.query.export === 'excel') {
         let csv = '\uFEFF';
         if (isTeacher) {

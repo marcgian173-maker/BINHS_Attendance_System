@@ -1,5 +1,10 @@
+// Utility module: provides shared helper functions used across the backend.
 const TIME_ZONE = 'Asia/Manila';
 
+
+
+
+// Runs the to instant operation.
 function toInstant(value = new Date()) {
   if (typeof value === 'string') {
     if (/^\d{4}-\d{2}-\d{2}$/.test(value)) value += 'T00:00:00+08:00';
@@ -12,6 +17,9 @@ function toInstant(value = new Date()) {
   return date;
 }
 
+
+
+// Runs the format parts operation.
 function formatParts(value) {
   const date = toInstant(value);
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -30,25 +38,42 @@ function formatParts(value) {
   }, {});
 }
 
+
+
+
+// Runs the get philippine date operation.
 function getPhilippineDate(value = new Date()) {
   const parts = formatParts(value);
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
+
+
+// Runs the get philippine time operation.
 function getPhilippineTime(value = new Date()) {
   const parts = formatParts(value);
   return `${parts.hour}:${parts.minute}:${parts.second}`;
 }
 
+
+
+// Runs the get philippine date time operation.
 function getPhilippineDateTime(value = new Date()) {
   const parts = formatParts(value);
   return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}:${parts.second}` };
 }
 
+
+
+// Runs the format pht operation.
 function formatPHT(value, options = {}) {
   return new Intl.DateTimeFormat('en-PH', { ...options, timeZone: TIME_ZONE }).format(toInstant(value));
 }
 
+
+
+
+// Runs the parse date string operation.
 function parseDateString(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const [year, month, day] = value.split('-').map(Number);
@@ -57,10 +82,16 @@ function parseDateString(value) {
   return { year, month, day };
 }
 
+
+
+// Runs the is valid date operation.
 function isValidDate(value) {
   return parseDateString(value) !== null;
 }
 
+
+
+// Runs the add days operation.
 function addDays(dateString, amount) {
   const parts = parseDateString(dateString);
   if (!parts || !Number.isInteger(amount)) throw new RangeError('A valid date and integer day offset are required.');
@@ -68,12 +99,19 @@ function addDays(dateString, amount) {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
 }
 
+
+
+// Runs the get weekday operation.
 function getWeekday(dateString) {
   const parts = parseDateString(dateString);
   if (!parts) throw new RangeError('Date must be a valid YYYY-MM-DD value.');
   return new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay();
 }
 
+
+
+
+// Runs the is scheduled on date operation.
 function isScheduledOnDate(scheduleDays, dateString) {
   const weekdays = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
   const abbreviations = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -102,10 +140,17 @@ function isScheduledOnDate(scheduleDays, dateString) {
     (new RegExp(`\\b(?:${name}|${abbreviations[index]})\\b`, 'i').test(value) && weekday === index));
 }
 
+
+
+// Runs the days in month operation.
 function daysInMonth(year, month) {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
+
+
+
+// Runs the get philippine date time from iso operation.
 function getPhilippineDateTimeFromISO(value) {
   if (typeof value !== 'string' ||
       !/^\d{4}-\d{2}-\d{2}T.+(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ||
@@ -115,6 +160,10 @@ function getPhilippineDateTimeFromISO(value) {
   return getPhilippineDateTime(value);
 }
 
+
+
+
+// Runs the expand schedule days operation.
 function expandScheduleDays(dayStr) {
   const weekdays = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
   const abbr = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -144,6 +193,9 @@ function expandScheduleDays(dayStr) {
   return set;
 }
 
+
+
+// Runs the have overlapping days operation.
 function haveOverlappingDays(dayA, dayB) {
   const setA = expandScheduleDays(dayA);
   const setB = expandScheduleDays(dayB);
@@ -153,6 +205,10 @@ function haveOverlappingDays(dayA, dayB) {
   return false;
 }
 
+
+
+
+// Runs the time to seconds operation.
 function timeToSeconds(value) {
   if (typeof value !== 'string') return null;
   const match = /^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/.exec(value);
@@ -160,6 +216,10 @@ function timeToSeconds(value) {
   return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3] || 0);
 }
 
+
+
+
+// Runs the times overlap operation.
 function timesOverlap(startA, endA, startB, endB) {
   var a0 = timeToSeconds(String(startA || '').slice(0, 8));
   var a1 = timeToSeconds(String(endA || '').slice(0, 8));

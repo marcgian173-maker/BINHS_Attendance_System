@@ -1,4 +1,6 @@
+<!-- Login page: presents the interface and loads its browser-side behavior. -->
 <!DOCTYPE html>
+
 <html lang="en">
 
 <head>
@@ -14,13 +16,15 @@
 
 <body>
 
-  <!-- Decorative Corner Leaves -->
+
   <div class="leaf-corner leaf-top-left" aria-hidden="true"></div>
   <div class="leaf-corner leaf-bottom-left" aria-hidden="true"></div>
 
   <div class="page-container">
-    <main class="login-layout">
-      <!-- Left Hero Section -->
+
+<!-- Main content: holds the active page or dashboard view. -->
+<main class="login-layout">
+
       <section class="hero-section">
         <svg class="hero-decoration" viewBox="0 0 600 600" preserveAspectRatio="none" aria-hidden="true">
           <path class="hero-stripe" d="M0 0h115L0 115z" />
@@ -70,10 +74,9 @@
         </div>
       </section>
 
-      <!-- Right Login Section -->
+
       <section class="form-section">
         <div class="card">
-          <!-- Crest / Logo Header -->
           <div class="logo-wrapper">
             <img class="school-logo" src="images/school-logo.png" alt="Bulacan Integrated National High School logo">
           </div>
@@ -81,7 +84,7 @@
           <h2 class="card-title">Sign in</h2>
           <p class="card-subtitle">Enter your school account credentials to continue.</p>
 
-          <!-- Password Reset Success Banner -->
+
           <div id="resetSuccessBanner" class="success-msg" role="status">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
               stroke-linejoin="round">
@@ -137,7 +140,7 @@
               </div>
             </div>
 
-            <!-- Error Alert Message -->
+
             <div id="error" class="error-msg" role="alert">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                 stroke-linejoin="round">
@@ -173,7 +176,10 @@
     </main>
   </div>
 
-  <dialog id="forgotPasswordDialog" class="forgot-password-dialog" role="dialog" aria-modal="true"
+
+
+<!-- Dialog: presents a focused form or confirmation to the user. -->
+<dialog id="forgotPasswordDialog" class="forgot-password-dialog" role="dialog" aria-modal="true"
     aria-labelledby="forgotPasswordTitle" aria-describedby="forgotPasswordInfo">
     <div class="forgot-password-header">
       <h2 id="forgotPasswordTitle" class="card-title">Forgot Password</h2>
@@ -215,7 +221,7 @@
     </div>
   </dialog>
 
-  <!-- Lockout Alert Modal Dialog -->
+
   <dialog id="lockoutDlg" aria-labelledby="lockoutTitle">
     <div class="dh" style="border-bottom: 2px solid #fee2e2;">
       <div style="display:flex; align-items:center; gap:0.6rem;">
@@ -258,6 +264,7 @@
       <button type="button" class="btn" data-close style="width: 100%; justify-content: center;">I Understand</button>
     </div>
   </dialog>
+
 
   <script src="js/supabase-config.js?v=20261211_password_history"></script>
   <script src="js/bcrypt.min.js"></script>

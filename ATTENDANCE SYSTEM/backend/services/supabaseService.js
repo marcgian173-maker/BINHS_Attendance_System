@@ -1,7 +1,4 @@
-/**
- * server/services/supabaseService.js
- * Encapsulated queries to Supabase database.
- */
+// Service module: contains reusable business logic and data operations for the attendance system.
 const { supabase } = require('../config/supabase');
 const { getFingerprintSupabase } = require('../config/fingerprintSupabase');
 const faceRecognitionService = require('./faceRecognitionService');
@@ -19,10 +16,16 @@ const faceStudentsCache = new Map();
 const FRESH_FACE_URL_TTL_MS = 45 * 60 * 1000;
 const freshFaceUrlCache = new Map();
 
+
+
+// Runs the invalidate face students cache operation.
 function invalidateFaceStudentsCache() {
   faceStudentsCache.clear();
 }
 
+
+
+// Runs the extract storage object ref operation.
 function extractStorageObjectRef(student) {
   if (!student || typeof student !== 'object') return null;
   const parsed = faceRecognitionService.parseFaceTemplateRecord(student.face_template_id);
@@ -49,12 +52,18 @@ function extractStorageObjectRef(student) {
   }
 }
 
+
+
+// Runs the is manual attendance module operation.
 function isManualAttendanceModule(category) {
   const normalized = String(category || '').trim().toLowerCase();
   return normalized === MANUAL_ATTENDANCE_MODULE.toLowerCase() ||
     normalized === LEGACY_MANUAL_ATTENDANCE_MODULE.toLowerCase();
 }
 
+
+
+// Runs the get privileged supabase operation.
 function getPrivilegedSupabase() {
   if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
     try {
@@ -82,7 +91,7 @@ const supabaseService = {
     return rows;
   },
 
-  // --- USERS / PROFILES ---
+
   async getUserByUsernameOrEmail(identifier) {
     let query = supabase.from('users').select('*');
     if (identifier.includes('@')) {
@@ -107,7 +116,7 @@ const supabaseService = {
     return excludeArchived(data);
   },
 
-  // --- STUDENTS ---
+
   async getStudents(filters = {}) {
     let query = supabase
       .from('students')
@@ -243,7 +252,7 @@ const supabaseService = {
       if (rpcErr.code !== 'PGRST202') throw mapArchiveSchemaError(rpcErr);
     }
 
-    // Fallback (e.g. unit tests or direct table move)
+
     const { data: existing, error: readErr } = await client
       .from('students')
       .select('*')
@@ -312,7 +321,7 @@ const supabaseService = {
     return true;
   },
 
-  // --- SECTIONS & SUBJECTS ---
+
   async getSections() {
     const { data, error } = await supabase
       .from('sections')
@@ -333,7 +342,7 @@ const supabaseService = {
     return data || [];
   },
 
-  // --- ATTENDANCE ---
+
   async attachAttendanceDeviceDetails(records) {
     const deviceIds = [...new Set((records || [])
       .map((record) => record.device_id)
@@ -429,7 +438,7 @@ const supabaseService = {
     return data;
   },
 
-  // --- SCHEDULES ---
+
   async getSchedules(sectionId = null) {
     let query = supabase.from('attendance_schedules').select('*');
     if (sectionId) {
@@ -440,14 +449,14 @@ const supabaseService = {
     return data || [];
   },
 
-  // --- ACTIVITY LOGS ---
+
   async createLog(logData) {
     try {
       if (!logData) return null;
 
       const isAuthenticationLog = String(logData.category || '').trim().toLowerCase() === 'authentication';
 
-      // Prevent duplicate non-authentication activity events within 4 seconds.
+
       if (!isAuthenticationLog) {
         const now = Date.now();
         const dedupKey = `${String(logData.action)}|${String(logData.details)}|${String(logData.user_id || logData.user_name)}|${String(logData.result || 'Success')}`;
@@ -457,7 +466,7 @@ const supabaseService = {
         lastServerLoggedAction = { key: dedupKey, time: now };
       }
 
-      // Canonicalize category to match dropdown standards
+
       const rawCat = String(logData.category || '').toLowerCase();
       const rawAct = String(logData.action || '').toLowerCase();
       const rawDet = String(logData.details || '').toLowerCase();
@@ -527,7 +536,7 @@ const supabaseService = {
     return data || [];
   },
 
-  // --- CAMERA / FACE BIOMETRICS ---
+
 
   async getDeviceByKey(deviceKey) {
     const key = String(deviceKey || '').trim();
@@ -568,10 +577,10 @@ const supabaseService = {
     return rows;
   },
 
-  /**
-   * Upload a file buffer to a private Supabase Storage bucket (creating the private
-   * bucket if needed via the service-role client) and return a short-lived signed URL.
-   */
+
+
+
+
   async uploadFile(bucket, filePath, buffer, contentType) {
     const client = getPrivilegedSupabase();
     let { error } = await client.storage
@@ -610,10 +619,10 @@ const supabaseService = {
     };
   },
 
-  /**
-   * Resolves a fresh, non-expired Supabase Storage signed URL for a student's
-   * registered face photo when the stored URL is a Supabase Storage object.
-   */
+
+
+
+
   async resolveFreshFaceImageUrl(student) {
     if (!student || typeof student !== 'object') return null;
     const fallbackUrl = faceRecognitionService.extractFaceImageUrl(student);
@@ -645,9 +654,9 @@ const supabaseService = {
     return fallbackUrl;
   },
 
-  /**
-   * Attaches fresh face_image_url / photo_url values onto an array of student objects.
-   */
+
+
+
   async attachFreshFaceImageUrls(students) {
     const list = (students || []).filter((s) => s && typeof s === 'object');
     if (!list.length) return;
@@ -686,10 +695,10 @@ const supabaseService = {
     );
   },
 
-  /**
-   * Matches an incoming JPEG frame against active registered students' stored
-   * 128-D face descriptors in Supabase.
-   */
+
+
+
+
   async matchFaceTemplate(jpegBuffer, options = {}) {
     const students = await this.getRegisteredFaceStudents(options.sectionId || null);
     const result = await faceRecognitionService.matchFrameAgainstStudents(jpegBuffer, students, options);

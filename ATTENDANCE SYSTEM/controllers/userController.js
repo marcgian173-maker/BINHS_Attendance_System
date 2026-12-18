@@ -1,7 +1,4 @@
-/**
- * server/controllers/userController.js
- * Teacher and Admin account management controller.
- */
+// Controller module: handles requests, validates input, and sends responses for this feature.
 const bcrypt = require('bcryptjs');
 const { supabase } = require('../backend/config/supabase');
 const authStateService = require('../backend/services/authStateService');
@@ -21,6 +18,9 @@ const {
   mapArchiveSchemaError,
 } = require('../backend/utils/archiveHelpers');
 
+
+
+// Runs the format account update details operation.
 function formatAccountUpdateDetails(accountName, changedFields) {
   const name = accountName || 'account';
   if (!changedFields.length) return `Updated account: ${name}`;
@@ -36,6 +36,9 @@ function formatAccountUpdateDetails(accountName, changedFields) {
   return `Updated ${name} (${fields.join(', ')})`;
 }
 
+
+
+// Runs the get safe error code operation.
 function getSafeErrorCode(error) {
   const code = String(error && error.code || '').toUpperCase();
   return /^[A-Z0-9_]{1,40}$/.test(code) ? code : 'unknown';
@@ -51,6 +54,9 @@ const CORE_ARCHIVED_USER_COLUMNS = new Set([
   'archived_by',
 ]);
 
+
+
+// Runs the extract missing schema column operation.
 function extractMissingSchemaColumn(err, tableName) {
   if (!err) return null;
   const code = String(err.code || '');
@@ -64,6 +70,10 @@ function extractMissingSchemaColumn(err, tableName) {
   return pgMatch ? pgMatch[1] : null;
 }
 
+
+
+
+// Runs the insert archived user with schema fallback operation.
 async function insertArchivedUserWithSchemaFallback(db, archivedUser) {
   const payload = { ...archivedUser };
   const strippedColumns = new Set();
@@ -87,6 +97,10 @@ async function insertArchivedUserWithSchemaFallback(db, archivedUser) {
   }
 }
 
+
+
+
+// Runs the validate unique teacher assignments operation.
 async function validateUniqueTeacherAssignments(desiredAssignments, excludeUserId = null) {
   if (!desiredAssignments || !desiredAssignments.length) return null;
 
@@ -165,6 +179,10 @@ async function validateUniqueTeacherAssignments(desiredAssignments, excludeUserI
   return null;
 }
 
+
+
+
+// Runs the validate email format operation.
 function validateEmailFormat(email) {
   if (!email || typeof email !== 'string') {
     return { valid: false, error: 'Email Address is required.' };
@@ -229,6 +247,7 @@ function validateEmailFormat(email) {
 }
 
 const userController = {
+
   async list(req, res, next) {
     try {
       const { role, id, q } = req.query;
@@ -241,7 +260,7 @@ const userController = {
           String(user.email || '').toLowerCase().includes(search)
         );
       }
-      // Remove sensitive password hashes from response
+
       const sanitized = await Promise.all(users.map(async (u) => {
         const { password_hash, ...rest } = u;
         const formattedUser = {
@@ -287,6 +306,7 @@ const userController = {
     }
   },
 
+
   async create(req, res, next) {
     try {
       const { username, email, full_name, role, password, section_id, subject_name, assignments } = req.body;
@@ -308,7 +328,7 @@ const userController = {
 
       const db = typeof supabaseService.getAdminClient === 'function' ? supabaseService.getAdminClient() : supabase;
 
-      // Check for duplicate email in users table
+
       const { data: existingUser, error: checkError } = await db
         .from('users')
         .select('id, email')
@@ -327,7 +347,7 @@ const userController = {
       const tempPass = password;
       const hashedPassword = bcrypt.hashSync(tempPass, 10);
 
-      // Validate teacher subject assignments before creating the user
+
       const assignmentValues = (Array.isArray(assignments)
         ? assignments
         : section_id ? [{ section_id, subject_name }] : [])
@@ -349,7 +369,7 @@ const userController = {
         }
       }
 
-      // 1. Create in Supabase Auth using admin API (never mutate singleton client session)
+
       let authUserId = null;
       try {
         const { data: authData, error: authErr } = await db.auth.admin.createUser({
@@ -371,7 +391,7 @@ const userController = {
         console.warn('[User Auth Warning]', { code: getSafeErrorCode(authErr) });
       }
 
-      // 2. Insert into users table
+
       const insertPayload = {
         email: cleanEmail,
         full_name: cleanFullName,
@@ -407,7 +427,7 @@ const userController = {
         }
       }
 
-      // 3. If section assignment provided, link teacher_sections (claiming unassigned schedule rows if present)
+
       if (newUser && assignedRole === 'Teacher' && assignmentValues.length) {
         const assignSectionIds = Array.from(new Set(assignmentValues.map((a) => a.section_id).filter(Boolean)));
         const { data: unassignedRows, error: unassignedErr } = assignSectionIds.length
@@ -495,6 +515,7 @@ const userController = {
     }
   },
 
+
   async update(req, res, next) {
     try {
       const id = req.params.id || req.query.id || req.body.id;
@@ -506,6 +527,7 @@ const userController = {
         .eq('id', id)
         .single();
       if (previousUserError) throw previousUserError;
+
 
       if (password !== undefined && password !== null && typeof password !== 'string') {
         return res.status(400).json({ error: 'Password must be a string.' });
@@ -640,6 +662,7 @@ const userController = {
       }
       if (password) changedFields.push('password');
 
+
       if (desiredAssignments && data.role === 'Teacher') {
         const desired = desiredAssignments;
         const { data: currentAssignments, error: assignmentReadError } = await supabase
@@ -762,11 +785,12 @@ const userController = {
     }
   },
 
+
   async delete(req, res, next) {
     try {
       const id = req.params.id || req.query.id;
 
-      // Fetch user details before archiving for validation and activity log
+
       const { data: targetUser, error: userFetchErr } = await supabase
         .from('users')
         .select('*')
@@ -784,12 +808,12 @@ const userController = {
       const actor = getArchivedByLabel(req);
       const archivePatch = buildArchivePatch(actor);
 
-      // Clear active sessions (ignore if sessions table is not present)
+
       try {
         await db.from('sessions').delete().eq('user_id', id);
       } catch (_sessionErr) {}
 
-      // Unassign all subjects/schedules belonging to this teacher without deleting or modifying schedule fields
+
       const { data: assignedRows, error: assignReadErr } = await db
         .from('teacher_sections')
         .select('id')

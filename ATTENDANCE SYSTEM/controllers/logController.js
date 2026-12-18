@@ -1,12 +1,10 @@
-/**
- * server/controllers/logController.js
- * Activity logs controller with category filtering.
- */
+// Controller module: handles requests, validates input, and sends responses for this feature.
 const { supabase } = require('../backend/config/supabase');
 const supabaseService = require('../backend/services/supabaseService');
 const { buildAttendanceReportDescription } = require('../backend/utils/attendanceReportLog');
 
 const logController = {
+
   async list(req, res, next) {
     try {
       const { category, cat, limit, page, offset: qOffset, q } = req.query;
@@ -21,6 +19,7 @@ const logController = {
         .select('*', { count: 'exact' })
         .order('created_at', { ascending: false })
         .range(offset, offset + take - 1);
+
 
       if (catFilter && catFilter !== 'all' && catFilter !== 'All Categories') {
         const normalizedCategory = String(catFilter).trim().toLowerCase();
@@ -50,12 +49,14 @@ const logController = {
     }
   },
 
+
   async create(req, res, next) {
     try {
       const body = req.body || {};
       const action = String(body.action || 'Activity').trim().slice(0, 120);
       const category = String(body.category || 'System').trim().slice(0, 120);
       const details = String(body.details || '').trim().slice(0, 1000);
+
       const allowedResults = ['Success', 'Failed'];
       const requestedResult = body.result === 'Failure' ? 'Failed' : (body.result || 'Success');
       if (!allowedResults.includes(requestedResult)) {
@@ -82,6 +83,7 @@ const logController = {
       next(err);
     }
   },
+
 
   async createAttendanceReport(req, res, next) {
     try {

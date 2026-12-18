@@ -1,17 +1,15 @@
-/**
- * reset-password.js — Handles teacher password resets through the application API.
- */
+// Browser module: handles reset password page behavior and communicates with backend APIs.
 (function () {
   'use strict';
 
-  // Views
+
   var loadingView = document.getElementById('loadingView');
   var formView = document.getElementById('formView');
   var invalidView = document.getElementById('invalidView');
   var successView = document.getElementById('successView');
   var invalidReason = document.getElementById('invalidReason');
 
-  // Form Elements
+
   var form = document.getElementById('resetForm');
   var newPass = document.getElementById('newPass');
   var confirmPass = document.getElementById('confirmPass');
@@ -25,6 +23,8 @@
 
   var resetToken = null;
 
+
+  // Runs the switch view operation.
   function switchView(view) {
     [loadingView, formView, invalidView, successView].forEach(function (v) {
       if (v) v.classList.remove('active');
@@ -32,17 +32,23 @@
     if (view) view.classList.add('active');
   }
 
+
+  // Runs the show error operation.
   function showError(msg) {
     if (!errorEl || !errorText) return;
     errorText.textContent = msg;
     errorEl.classList.add('show');
   }
 
+
+  // Runs the clear error operation.
   function clearError() {
     if (!errorEl) return;
     errorEl.classList.remove('show');
   }
 
+
+  // Runs the show invalid state operation.
   function showInvalidState(reason) {
     if (invalidReason && reason) {
       invalidReason.textContent = reason;
@@ -50,6 +56,9 @@
     switchView(invalidView);
   }
 
+
+
+  // Runs the setup password toggle operation.
   function setupPasswordToggle(btn, input) {
     if (!btn || !input) return;
     btn.addEventListener('click', function () {
@@ -63,10 +72,15 @@
   setupPasswordToggle(toggleNew, newPass);
   setupPasswordToggle(toggleConfirm, confirmPass);
 
+
+  // Runs the get api base operation.
   function getApiBase() {
     return '';
   }
 
+
+
+  // Runs the validate reset token operation.
   function validateResetToken(token) {
     return fetch(getApiBase() + '/api/auth/validate-reset-token', {
       method: 'POST',
@@ -83,6 +97,9 @@
     });
   }
 
+
+
+  // Runs the initialize operation.
   function initialize() {
     var token = new URLSearchParams(window.location.search).get('token');
     if (window.history && window.history.replaceState) {
@@ -104,7 +121,7 @@
     });
   }
 
-  // Handle Form Submission
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     clearError();

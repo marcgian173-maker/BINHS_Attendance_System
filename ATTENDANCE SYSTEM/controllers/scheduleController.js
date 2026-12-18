@@ -1,7 +1,4 @@
-/**
- * server/controllers/scheduleController.js
- * Manages school attendance schedules, late cutoff thresholds, and end times.
- */
+// Controller module: handles requests, validates input, and sends responses for this feature.
 const { supabase } = require('../backend/config/supabase');
 const supabaseService = require('../backend/services/supabaseService');
 const { toTitleCase } = require('../backend/utils/text');
@@ -14,18 +11,28 @@ const {
   mapScheduleDatabaseError,
 } = require('../backend/utils/scheduleValidation');
 
+
+
+// Runs the get db client operation.
 function getDbClient() {
   return typeof supabaseService.getAdminClient === 'function'
     ? supabaseService.getAdminClient()
     : supabase;
 }
 
+
+
+// Runs the is missing classroom column error operation.
 function isMissingClassroomColumnError(error) {
   const code = String((error && error.code) || '');
   const msg = String((error && error.message) || '');
   return (code === '42703' || code === 'PGRST204' || /column.*classroom|Could not find the 'classroom' column/i.test(msg));
 }
 
+
+
+
+// Runs the run write with optional classroom operation.
 async function runWriteWithOptionalClassroom(buildQuery, payload, classroomValue) {
   if (classroomValue === undefined) {
     return buildQuery(payload);
@@ -38,6 +45,9 @@ async function runWriteWithOptionalClassroom(buildQuery, payload, classroomValue
   return res;
 }
 
+
+
+// Runs the has any schedule value operation.
 function hasAnyScheduleValue(schedule) {
   return ['day', 'start_time', 'late_after', 'end_time'].some((key) =>
     String(schedule && schedule[key] || '').trim() !== ''
@@ -45,6 +55,7 @@ function hasAnyScheduleValue(schedule) {
 }
 
 const scheduleController = {
+
   async list(req, res, next) {
     try {
       if (req.user && req.user.role === 'Teacher') {
@@ -69,6 +80,7 @@ const scheduleController = {
       next(err);
     }
   },
+
 
   async update(req, res, next) {
     try {
@@ -101,6 +113,7 @@ const scheduleController = {
         return res.status(400).json({ error: 'Invalid teacher_id.' });
       }
 
+
       if (!section_id) {
         return res.status(400).json({ error: 'section_id is required.' });
       }
@@ -120,6 +133,7 @@ const scheduleController = {
       if (validationError) {
         return res.status(422).json({ error: validationError });
       }
+
 
       const { data: sectionRow, error: sectionError } = await db
         .from('sections')
@@ -175,6 +189,7 @@ const scheduleController = {
       if (!cleanSubject && sectionSubjects.size > 0) {
         return res.status(400).json({ error: 'Select a subject that belongs to this section.' });
       }
+
 
       const existingFallbackSchedules = await supabaseService.getSchedules(section_id);
       const requestedFallback = requestedSource === 'attendance_schedules';
@@ -244,6 +259,7 @@ const scheduleController = {
           existingFallbackSchedules.some(hasAnyScheduleValue)) {
         return res.status(409).json({ error: 'This subject already has a schedule. Use Edit Schedule to update it.' });
       }
+
 
       const fallbackHasAssignmentSchedule = Boolean(
         fallbackSubject &&
@@ -330,6 +346,7 @@ const scheduleController = {
           await db.from('attendance_schedules').delete().in('id', staleFallbackIds);
         }
       }
+
 
       let result;
       if (assignmentsToUpdate.length) {
@@ -440,10 +457,12 @@ const scheduleController = {
     }
   },
 
+
   async delete(req, res, next) {
     try {
       const section_id = req.query.section_id || req.body.section_id;
       const subject_name = req.query.subject_name || req.body.subject_name || '';
+
 
       if (!section_id) {
         return res.status(400).json({ error: 'section_id is required.' });
@@ -481,7 +500,7 @@ const scheduleController = {
       const isOnlySubject = Boolean(cleanSubject && sectionSubjects.size === 1 &&
         sectionSubjects.has(cleanSubject.toLowerCase()));
 
-      // Remove per-subject schedule from teacher_sections
+
       if (cleanSubject) {
         const { error: delUnassignedErr } = await supabase
           .from('teacher_sections')
@@ -514,7 +533,7 @@ const scheduleController = {
         if (assignmentErr) throw assignmentErr;
       }
 
-      // The fallback schedule belongs to the primary or sole subject, not every subject in the section.
+
       if (!cleanSubject || isPrimarySubject || isOnlySubject) {
         const { error: scheduleErr } = await supabase
           .from('attendance_schedules')

@@ -1,3 +1,4 @@
+// Browser module: handles login page behavior and communicates with backend APIs.
 (function () {
   var form = document.getElementById("login"),
     user = document.getElementById("user"),
@@ -24,13 +25,15 @@
     tog.setAttribute("aria-label", show ? "Hide password" : "Show password");
   });
 
-  // --- Lockout & Rate-Limiting Protection ---
+
   var MAX_ATTEMPTS = 5;
   var DEFAULT_LOCKOUT_SECONDS = 60;
   var lockoutDlg = document.getElementById("lockoutDlg");
   var lockoutCountdownText = document.getElementById("lockoutCountdownText");
   var lockoutInterval = null;
 
+
+  // Runs the get failed attempts operation.
   function getFailedAttempts() {
     try {
       return parseInt(localStorage.getItem("att_login_attempts") || "0", 10) || 0;
@@ -39,12 +42,16 @@
     }
   }
 
+
+  // Runs the set failed attempts operation.
   function setFailedAttempts(count) {
     try {
       localStorage.setItem("att_login_attempts", String(count));
     } catch (e) {}
   }
 
+
+  // Runs the clear lockout operation.
   function clearLockout() {
     try {
       localStorage.removeItem("att_login_attempts");
@@ -52,6 +59,8 @@
     } catch (e) {}
   }
 
+
+  // Runs the get lockout until operation.
   function getLockoutUntil() {
     try {
       return parseInt(localStorage.getItem("att_lockout_until") || "0", 10) || 0;
@@ -60,6 +69,8 @@
     }
   }
 
+
+  // Runs the start lockout operation.
   function startLockout(seconds, inlineMessage) {
     if (lockoutInterval) clearInterval(lockoutInterval);
     var remaining = Math.max(1, Math.round(seconds || DEFAULT_LOCKOUT_SECONDS));
@@ -69,21 +80,20 @@
       localStorage.setItem("att_login_attempts", String(MAX_ATTEMPTS));
     } catch (e) {}
 
-    // Disable inputs & buttons
     user.disabled = true;
     pass.disabled = true;
     btn.disabled = true;
 
-    // Show inline alert message
     fail(inlineMessage || "Account temporarily locked due to 5 failed attempts. Please wait.", user);
 
-    // Show modal dialog popup
     if (lockoutDlg && typeof lockoutDlg.showModal === "function") {
       try {
         if (!lockoutDlg.open) lockoutDlg.showModal();
       } catch (e) {}
     }
 
+
+    // Runs the update display operation.
     function updateDisplay() {
       if (lockoutCountdownText) {
         lockoutCountdownText.textContent = remaining + "s";
@@ -99,7 +109,12 @@
 
     updateDisplay();
 
-    lockoutInterval = setInterval(function () {
+    lockoutInterval = setInterval
+
+
+
+
+(function () {
       remaining--;
       if (remaining <= 0) {
         clearInterval(lockoutInterval);
@@ -119,7 +134,6 @@
     }, 1000);
   }
 
-  // Bind close buttons for lockout dialog
   if (lockoutDlg) {
     Array.prototype.forEach.call(
       lockoutDlg.querySelectorAll("[data-close]"),
@@ -136,14 +150,13 @@
     });
   }
 
-  // Check if currently under lockout upon page load
+
   var currentLockoutUntil = getLockoutUntil();
   if (currentLockoutUntil > Date.now()) {
     var secsLeft = Math.ceil((currentLockoutUntil - Date.now()) / 1000);
     startLockout(secsLeft);
   }
 
-  // Check server-side lockout status to prevent bypass on refresh/new tab
   try {
     fetch("api/auth/lockout-status")
       .then(function (res) { return res.json(); })
@@ -154,10 +167,15 @@
           clearLockout();
         }
       })
-      .catch(function () {});
+      .catch
+
+
+
+
+(function () {});
   } catch (e) {}
 
-  // Handle URL parameters on login page load
+
   try {
     var searchParams = new URLSearchParams(window.location.search);
     if (searchParams.get("reset") === "success") {
@@ -172,11 +190,14 @@
     }
   } catch (e) {}
 
+
   var TIMEOUT_NOTICE_KEY = "att_timeout_notice";
   var TIMEOUT_NOTICE_SHOWN_KEY = "att_timeout_notice_shown_id";
   var TIMEOUT_NOTICE_TEXT = "Your session has expired due to prolonged inactivity. For your security, you have been automatically logged out. Please log in again to continue.";
   var showingTimeoutNotice = false;
 
+
+  // Runs the read timeout notice operation.
   function readTimeoutNotice() {
     try {
       var raw = localStorage.getItem(TIMEOUT_NOTICE_KEY);
@@ -189,11 +210,15 @@
     }
   }
 
+
+  // Runs the get timeout notice id operation.
   function getTimeoutNoticeId(notice) {
     if (!notice) return "";
     return String(notice.id || (String(notice.session_id || "") + ":" + String(notice.timestamp || "")));
   }
 
+
+  // Runs the hide timeout notice banner operation.
   function hideTimeoutNoticeBanner() {
     if (!showingTimeoutNotice) return;
     showingTimeoutNotice = false;
@@ -204,6 +229,8 @@
     err.classList.remove("show");
   }
 
+
+  // Runs the clear timeout notice state operation.
   function clearTimeoutNoticeState() {
     hideTimeoutNoticeBanner();
     try {
@@ -214,6 +241,8 @@
     } catch (e) {}
   }
 
+
+  // Runs the sync timeout notice display operation.
   function syncTimeoutNoticeDisplay() {
     if (getLockoutUntil() > Date.now()) return;
     var notice = readTimeoutNotice();
@@ -260,18 +289,23 @@
     }
   });
 
+
   if (forgotPasswordToggle && forgotPasswordDialog && forgotPasswordForm) {
     var previousBodyOverflow = "";
     var pageContainer = document.querySelector(".page-container");
     var previousPageOverflowY = "";
     var forgotPasswordRequestId = 0;
 
+
+    // Runs the set forgot password message operation.
     function setForgotPasswordMessage(message, type) {
       forgotPasswordMessage.textContent = message;
       forgotPasswordMessage.classList.remove("error", "success");
       if (type) forgotPasswordMessage.classList.add(type);
     }
 
+
+    // Runs the open forgot password dialog operation.
     function openForgotPasswordDialog() {
       if (forgotPasswordDialog.open) return;
       setForgotPasswordMessage("", "");
@@ -286,6 +320,8 @@
       forgotPasswordEmail.focus();
     }
 
+
+    // Runs the close forgot password dialog operation.
     function closeForgotPasswordDialog() {
       if (forgotPasswordDialog.open) forgotPasswordDialog.close();
     }
@@ -359,7 +395,12 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: emailAddress })
       }).then(function (response) {
-        return response.json().catch(function () { return {}; }).then(function (data) {
+        return response.json().catch
+
+
+
+
+(function () { return {}; }).then(function (data) {
           if (!response.ok) {
             throw new Error(data.error || "Unable to process the request right now.");
           }
@@ -368,17 +409,29 @@
             "If an active teacher account matches that email, a password reset link will be sent.",
             "success");
         });
-      }).catch(function () {
+      }).catch
+
+
+
+
+(function () {
         if (requestId === forgotPasswordRequestId && forgotPasswordDialog.open) {
           setForgotPasswordMessage("Unable to process the request right now. Please try again later.", "error");
         }
-      }).finally(function () {
+      }).finally
+
+
+
+
+(function () {
         forgotPasswordSubmit.disabled = false;
         forgotPasswordSubmitLabel.textContent = "Send Reset Link";
       });
     });
   }
 
+
+  // Runs the fail operation.
   function fail(msg, field) {
     if (errTitle) {
       errTitle.textContent = "";
@@ -394,10 +447,14 @@
     }
   }
 
+
+  // Runs the connection error operation.
   function connectionError() {
     return "Could not connect to the sign-in service. Please check your internet connection and try again.";
   }
 
+
+  // Runs the normalize role operation.
   function normalizeRole(role) {
     var value = String(role || '').trim().toLowerCase();
     if (value === 'administrator' || value === 'admin') return 'Administrator';
@@ -405,6 +462,9 @@
     return null;
   }
 
+
+
+  // Runs the authenticate operation.
   function authenticate(u, p) {
     var apiEndpoint = "/api/auth/login";
 
@@ -414,7 +474,12 @@
       body: JSON.stringify({ username: u, email: u, password: p })
     })
       .then(function (res) {
-        return res.json().catch(function () { return {}; }).then(function (data) {
+        return res.json().catch
+
+
+
+
+(function () { return {}; }).then(function (data) {
           if (res.ok && data.ok) {
             if (data.mfa_required && data.mfa_ticket) {
               return {
@@ -484,15 +549,20 @@
           };
         });
       })
-      .catch(function () {
+      .catch
+
+
+
+
+(function () {
         return { ok: false, serviceUnavailable: true, error: connectionError() };
       });
   }
 
+
   form.addEventListener("submit", function (e) {
     e.preventDefault();
 
-    // Check if account is temporarily locked
     var lockoutUntil = getLockoutUntil();
     if (lockoutUntil > Date.now()) {
       var remainingSeconds = Math.ceil((lockoutUntil - Date.now()) / 1000);
@@ -527,7 +597,6 @@
           return fail(r.error, user);
         }
 
-        // If explicitly locked out from server
         if (r.locked) {
           startLockout(r.retryAfter || DEFAULT_LOCKOUT_SECONDS);
           return;
@@ -571,10 +640,14 @@
         return;
       }
 
-      // Success: store session and redirect
       clearLockout();
       label.textContent = "Signed in as " + r.role;
-      setTimeout(function () {
+      setTimeout
+
+
+
+
+(function () {
         if (r.role === "Administrator") {
           window.location.href = "admin.html";
         } else if (r.role === "Teacher") {

@@ -1,9 +1,14 @@
+// Google Apps Script: receives and forwards email relay requests.
+// Runs the json response operation.
 function jsonResponse(payload) {
   return ContentService
     .createTextOutput(JSON.stringify(payload))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+
+
+// Runs the constant time equals operation.
 function constantTimeEquals(left, right) {
   var a = String(left || '');
   var b = String(right || '');
@@ -16,10 +21,16 @@ function constantTimeEquals(left, right) {
   return difference === 0;
 }
 
+
+
+// Runs the do get operation.
 function doGet() {
   return jsonResponse({ ok: true, message: 'Gmail HTTPS Relay is online.' });
 }
 
+
+
+// Runs the do post operation.
 function doPost(event) {
   try {
     var secret = PropertiesService.getScriptProperties().getProperty('RELAY_SECRET');

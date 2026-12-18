@@ -1,10 +1,4 @@
-/**
- * server/services/faceRecognitionService.js
- *
- * Real facial detection, 128-D descriptor extraction, and descriptor matching
- * backed by @vladmandic/face-api (WASM backend) + jpeg-js (pure-JS JPEG decode).
- */
-
+// Service module: contains reusable business logic and data operations for the attendance system.
 'use strict';
 
 const path = require('path');
@@ -21,12 +15,15 @@ const MIN_DETECTION_CONFIDENCE = 0.42;
 let initPromise = null;
 let faceapi = null;
 
+
+
+// Runs the ensure models loaded operation.
 async function ensureModelsLoaded() {
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
     const wasm = require('@tensorflow/tfjs-backend-wasm');
-    // Load tfjs first so WASM backend registers cleanly, then load WASM face-api bundle
+
     require('@tensorflow/tfjs');
     faceapi = require('@vladmandic/face-api/dist/face-api.node-wasm.js');
 
@@ -59,10 +56,13 @@ async function ensureModelsLoaded() {
   return initPromise;
 }
 
-/**
- * Decodes a JPEG Buffer into an RGB int32 3D tensor [height, width, 3].
- * Caller must dispose the returned tensor.
- */
+
+
+
+
+
+
+// Runs the decode jpeg to rgb tensor operation.
 function decodeJpegToRgbTensor(api, jpegBuffer) {
   const decoded = jpeg.decode(jpegBuffer, { useTArray: true, formatAsRGBA: true });
   if (!decoded || !decoded.width || !decoded.height || !decoded.data) {
@@ -90,6 +90,9 @@ function decodeJpegToRgbTensor(api, jpegBuffer) {
   };
 }
 
+
+
+// Runs the get landmark center operation.
 function getLandmarkCenter(points) {
   if (!Array.isArray(points) || points.length === 0) return null;
   let sumX = 0;
@@ -101,10 +104,13 @@ function getLandmarkCenter(points) {
   return { x: sumX / points.length, y: sumY / points.length };
 }
 
-/**
- * Validates that detected facial landmarks represent a straight-ahead frontal face
- * (minimal yaw, roll, and pitch) suitable for biometric registration.
- */
+
+
+
+
+
+
+// Runs the assess frontal face pose operation.
 function assessFrontalFacePose(landmarks, box) {
   if (!landmarks || typeof landmarks.getLeftEye !== 'function' || typeof landmarks.getRightEye !== 'function') {
     return { ok: true };
@@ -133,7 +139,7 @@ function assessFrontalFacePose(landmarks, box) {
   const eyeMidX = (leftEye.x + rightEye.x) / 2;
   const eyeMidY = (leftEye.y + rightEye.y) / 2;
 
-  // Roll: eyes should be roughly horizontal
+
   const rollRatio = Math.abs(rightEye.y - leftEye.y) / interOcular;
   if (rollRatio > 0.25) {
     return {
@@ -143,7 +149,7 @@ function assessFrontalFacePose(landmarks, box) {
     };
   }
 
-  // Yaw: nose tip should stay centered horizontally between the eyes
+
   const yawRatio = Math.abs(noseTip.x - eyeMidX) / interOcular;
   if (yawRatio > 0.26) {
     return {
@@ -153,7 +159,7 @@ function assessFrontalFacePose(landmarks, box) {
     };
   }
 
-  // Pitch: nose tip vertical offset relative to eyes & bounding box height (tolerant for near-camera framing)
+
   const pitchRatio = (noseTip.y - eyeMidY) / box.height;
   if (pitchRatio < 0.04 || pitchRatio > 0.52) {
     return {
@@ -166,10 +172,13 @@ function assessFrontalFacePose(landmarks, box) {
   return { ok: true };
 }
 
-/**
- * Detects faces in a JPEG frame and extracts the 128-D face descriptor
- * for the primary (largest) detected face.
- */
+
+
+
+
+
+
+// Runs the extract face descriptor operation.
 async function extractFaceDescriptor(imageInput, options = {}) {
   const jpegBuffer = resolveJpegBuffer(imageInput, options);
   const api = await ensureModelsLoaded();
@@ -215,7 +224,7 @@ async function extractFaceDescriptor(imageInput, options = {}) {
       };
     }
 
-    // Pick the most prominent face by bounding-box area
+
     let best = detections[0];
     let bestArea = best.detection.box.width * best.detection.box.height;
     for (let i = 1; i < detections.length; i++) {
@@ -253,6 +262,9 @@ async function extractFaceDescriptor(imageInput, options = {}) {
   }
 }
 
+
+
+// Runs the compute mean descriptor operation.
 function computeMeanDescriptor(descriptors) {
   if (!Array.isArray(descriptors) || descriptors.length === 0) return null;
   const dim = descriptors[0].length;
@@ -277,6 +289,9 @@ function computeMeanDescriptor(descriptors) {
   return mean.map((v) => Number((v / norm).toFixed(6)));
 }
 
+
+
+// Runs the euclidean distance operation.
 function euclideanDistance(a, b) {
   if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) {
     return Infinity;
@@ -289,9 +304,12 @@ function euclideanDistance(a, b) {
   return Math.sqrt(sum);
 }
 
-/**
- * Safely parses a stored `face_template_id` JSON payload from the `students` table.
- */
+
+
+
+
+
+// Runs the parse face template record operation.
 function parseFaceTemplateRecord(raw) {
   if (!raw) return null;
   if (typeof raw === 'object') return raw;
@@ -306,6 +324,9 @@ function parseFaceTemplateRecord(raw) {
   }
 }
 
+
+
+// Runs the extract face image url operation.
 function extractFaceImageUrl(student) {
   if (!student || typeof student !== 'object') return null;
   if (student.face_image_url) return student.face_image_url;
@@ -314,9 +335,12 @@ function extractFaceImageUrl(student) {
   return (parsed && parsed.photo_url) || null;
 }
 
-/**
- * Matches a query 128-D face descriptor against registered students.
- */
+
+
+
+
+
+// Runs the match descriptor against students operation.
 function matchDescriptorAgainstStudents(queryDescriptor, students, options = {}) {
   const threshold = Number(options.threshold) || DEFAULT_MATCH_THRESHOLD;
   if (!Array.isArray(queryDescriptor) || queryDescriptor.length === 0) {
@@ -379,9 +403,12 @@ function matchDescriptorAgainstStudents(queryDescriptor, students, options = {})
   };
 }
 
-/**
- * End-to-end frame matching against registered students.
- */
+
+
+
+
+
+// Runs the match frame against students operation.
 async function matchFrameAgainstStudents(jpegBuffer, students, options = {}) {
   const extraction = await extractFaceDescriptor(jpegBuffer, options);
   if (!extraction.ok) {

@@ -1,3 +1,4 @@
+// Utility module: provides shared helper functions used across the backend.
 const {
   expandScheduleDays,
   isScheduledOnDate,
@@ -7,6 +8,10 @@ const {
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+
+
+
+// Runs the validate schedule operation.
 function validateSchedule(schedule) {
   const day = String(schedule.day || '').trim();
   if (!day || expandScheduleDays(day).size === 0) {
@@ -29,6 +34,10 @@ function validateSchedule(schedule) {
   return null;
 }
 
+
+
+
+// Runs the find schedule conflict operation.
 function findScheduleConflict(schedule, existingSchedules, excludedIds = []) {
   const excluded = new Set(excludedIds.map((item) =>
     item && typeof item === 'object'
@@ -69,6 +78,10 @@ function findScheduleConflict(schedule, existingSchedules, excludedIds = []) {
   return null;
 }
 
+
+
+
+// Runs the find teacher conflict operation.
 function findTeacherConflict(schedule, existingSchedules, excludedIds = []) {
   const teacherId = schedule.teacher_id ? String(schedule.teacher_id).trim() : '';
   if (!teacherId) return null;
@@ -110,6 +123,10 @@ function findTeacherConflict(schedule, existingSchedules, excludedIds = []) {
   return null;
 }
 
+
+
+
+// Runs the find classroom conflict operation.
 function findClassroomConflict(schedule, existingSchedules, excludedIds = []) {
   const classroom = String(schedule.classroom || '').trim();
   if (!classroom) return null;
@@ -154,6 +171,10 @@ function findClassroomConflict(schedule, existingSchedules, excludedIds = []) {
   return null;
 }
 
+
+
+
+// Runs the format schedule conflict operation.
 function formatScheduleConflict(conflict, schedule) {
   const days = conflict.days.join(', ');
   const proposed = `${String(schedule.start_time).slice(0, 5)}-${String(schedule.end_time).slice(0, 5)}`;
@@ -172,6 +193,10 @@ function formatScheduleConflict(conflict, schedule) {
   return `Section time overlap on ${days}: proposed ${proposed} overlaps ${conflict.subject_name || 'an existing class'} at ${existing}.`;
 }
 
+
+
+
+// Runs the classify attendance time operation.
 function classifyAttendanceTime(checkIn, schedule) {
   const checkInSeconds = timeToSeconds(String(checkIn || '').slice(0, 8));
   const cutoffSeconds = timeToSeconds(String(schedule.late_after || '').slice(0, 8));
@@ -186,6 +211,10 @@ function classifyAttendanceTime(checkIn, schedule) {
   return checkInSeconds <= cutoffSeconds ? 'Present' : 'Late';
 }
 
+
+
+
+// Runs the map schedule database error operation.
 function mapScheduleDatabaseError(error) {
   if (error && error.code === 'P0001') {
     error.status = 409;
@@ -195,6 +224,9 @@ function mapScheduleDatabaseError(error) {
   return error;
 }
 
+
+
+// Runs the format time12 operation.
 function formatTime12(timeStr) {
   const match = /^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?/.exec(String(timeStr || '').trim());
   if (!match) return String(timeStr || '');
@@ -205,6 +237,10 @@ function formatTime12(timeStr) {
   return `${hour12}:${minute} ${period}`;
 }
 
+
+// Runs the validate manual attendance schedule operation.
+
+// Runs the validate manual attendance schedule operation.
 function validateManualAttendanceSchedule({ date, timeIn, schedule, subjectName }) {
   if (!schedule) return null;
   const subjectLabel = subjectName ? `"${subjectName}"` : 'this class';

@@ -1,3 +1,4 @@
+// Browser module: handles timezone page behavior and communicates with backend APIs.
 (function (global) {
   'use strict';
 
@@ -16,6 +17,9 @@
     hourCycle: 'h23'
   });
 
+
+
+  // Runs the to date operation.
   function toDate(value) {
     if (typeof value === 'string') {
       if (/^\d{4}-\d{2}-\d{2}$/.test(value)) value += 'T00:00:00+08:00';
@@ -28,6 +32,8 @@
     return date;
   }
 
+
+  // Runs the parts map operation.
   function partsMap(formatter, date) {
     return formatter.formatToParts(date).reduce(function (result, part) {
       if (part.type !== 'literal') result[part.type] = part.value;
@@ -35,6 +41,9 @@
     }, {});
   }
 
+
+
+  // Runs the parse date string operation.
   function parseDateString(value) {
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
     var parts = value.split('-').map(Number);
@@ -44,21 +53,33 @@
     return { year: parts[0], month: parts[1], day: parts[2] };
   }
 
+
+
+  // Runs the get philippine date operation.
   function getPhilippineDate(value) {
     var parts = partsMap(dateFormatter, toDate(value));
     return parts.year + '-' + parts.month + '-' + parts.day;
   }
 
+
+
+  // Runs the get philippine time operation.
   function getPhilippineTime(value) {
     var parts = partsMap(timeFormatter, toDate(value));
     return parts.hour + ':' + parts.minute + ':' + parts.second;
   }
 
+
+
+  // Runs the format pht operation.
   function formatPHT(value, options) {
     var settings = Object.assign({}, options || {}, { timeZone: TIME_ZONE });
     return new Intl.DateTimeFormat('en-PH', settings).format(toDate(value));
   }
 
+
+
+  // Runs the format date pht operation.
   function formatDatePHT(value, options) {
     var parts = parseDateString(value);
     if (!parts) throw new RangeError('Date must be a valid YYYY-MM-DD value.');
@@ -71,6 +92,9 @@
     }, options || {}));
   }
 
+
+
+  // Runs the add days operation.
   function addDays(dateString, amount) {
     var parts = parseDateString(dateString);
     if (!parts || !Number.isInteger(amount)) throw new RangeError('A valid date and integer day offset are required.');
@@ -80,12 +104,17 @@
       ('0' + date.getUTCDate()).slice(-2);
   }
 
+
+  // Runs the get weekday operation.
   function getWeekday(dateString) {
     var parts = parseDateString(dateString);
     if (!parts) throw new RangeError('Date must be a valid YYYY-MM-DD value.');
     return new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay();
   }
 
+
+
+  // Runs the is scheduled on date operation.
   function isScheduledOnDate(scheduleDays, dateString) {
     var days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
     var shortDays = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];

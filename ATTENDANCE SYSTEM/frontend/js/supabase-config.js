@@ -1,10 +1,9 @@
-/**
- * supabase-config.js — Cross-tab session sync, cryptographic helpers, and password validation.
- * All Supabase database and auth operations are handled exclusively by the Express.js backend.
- */
+// Browser module: handles supabase config page behavior and communicates with backend APIs.
 (function (global) {
   'use strict';
 
+
+  // Runs the load stored session operation.
   function loadStoredSession() {
     try {
       return JSON.parse(localStorage.getItem('att_user') || 'null');
@@ -12,6 +11,7 @@
       return null;
     }
   }
+
 
   global.addEventListener('storage', function (event) {
     if (event.key !== 'att_user') return;
@@ -31,6 +31,7 @@
 
       if (!session || !session.ok) return;
 
+
       var isLoginPage = /\/login(?:\.html)?$/.test(global.location.pathname);
       if (isLoginPage && new URLSearchParams(global.location.search).get('action') !== 'forgot') {
         if (session.role === 'Administrator') {
@@ -40,6 +41,7 @@
         }
         return;
       }
+
 
       var pageRole = /\/admin(?:\.html)?$/.test(global.location.pathname)
         ? 'Administrator'
@@ -60,12 +62,16 @@
         }
       }
     } catch (e) {
-      // Ignore malformed storage values
+
     }
   });
 
-  /* ---- Cryptographic Helpers & Password Validation ---- */
+
+
+  // Runs the fallback sha256 operation.
   function fallbackSha256(ascii) {
+
+    // Runs the right rotate operation.
     function rightRotate(value, amount) {
       return (value >>> amount) | (value << (32 - amount));
     }
@@ -128,6 +134,7 @@
     return result;
   }
 
+
   global.sha256Hex = function (str) {
     if (typeof str !== 'string') str = String(str || '');
     if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
@@ -141,11 +148,12 @@
           return fallbackSha256(str);
         });
       } catch (e) {
-        // Fall back to pure JS
+
       }
     }
     return Promise.resolve(fallbackSha256(str));
   };
+
 
   global.evaluatePasswordCriteria = function (pwd) {
     var p = String(pwd || '');
@@ -159,6 +167,7 @@
     };
   };
 
+  // Scores password strength as None, Weak, Medium, or Strong based on complexity rules.
   global.getPasswordStrength = function (pwd, evalRes) {
     var p = String(pwd || '');
     if (!p) {
@@ -177,20 +186,18 @@
     if (evalRes.num) score++;
     if (evalRes.special) score++;
 
-    // All requirements satisfied -> Strong
     if (evalRes.len && evalRes.upper && evalRes.lower && evalRes.num && evalRes.special && evalRes.space) {
       return { score: 3, label: 'Strong', className: 'strong' };
     }
 
-    // Minimum length met and at least 3 complexity rules met -> Medium
     if (evalRes.len && score >= 3) {
       return { score: 2, label: 'Medium', className: 'medium' };
     }
 
-    // Otherwise -> Weak
     return { score: 1, label: 'Weak', className: 'weak' };
   };
 
+  // Validates a teacher's new password and confirmation field, returning the first failing rule.
   global.validateTeacherPassword = function (pwd, confirmPwd) {
     if (!pwd) {
       return { valid: false, error: 'Password is required.', field: 'password' };

@@ -1,7 +1,4 @@
-/**
- * server/controllers/sectionController.js
- * Manages sections, grade levels, and subjects.
- */
+// Controller module: handles requests, validates input, and sends responses for this feature.
 const { supabase } = require('../backend/config/supabase');
 const supabaseService = require('../backend/services/supabaseService');
 const { toTitleCase } = require('../backend/utils/text');
@@ -19,18 +16,28 @@ const {
   mapArchiveSchemaError,
 } = require('../backend/utils/archiveHelpers');
 
+
+
+// Runs the has any schedule value operation.
 function hasAnyScheduleValue(schedule) {
   return ['day', 'start_time', 'late_after', 'end_time'].some((key) =>
     String(schedule && schedule[key] || '').trim() !== ''
   );
 }
 
+
+
+// Runs the get db client operation.
 function getDbClient() {
   return typeof supabaseService.getAdminClient === 'function'
     ? supabaseService.getAdminClient()
     : supabase;
 }
 
+
+
+
+// Runs the ensure grade subject operation.
 async function ensureGradeSubject(gradeLevel, subjectName) {
   const db = getDbClient();
   const { data: existing, error: readErr } = await db
@@ -52,6 +59,7 @@ async function ensureGradeSubject(gradeLevel, subjectName) {
 }
 
 const sectionController = {
+
   async listSections(req, res, next) {
     try {
       const [sectionsRes, assignmentsRes, studentsRes, schedulesRes, linksRes, subjectsRes] = await Promise.all([
@@ -73,6 +81,7 @@ const sectionController = {
       const activeStudents = excludeArchived(studentsRes);
       const allLinks = linksRes.data || [];
       const activeLinks = excludeArchived(allLinks);
+
       if (req.user && req.user.role === 'Teacher') {
         const teacherAssignments = await supabaseService.getTeacherAssignments(req.user.id || req.user.user_id);
         const allowed = new Set(teacherAssignments.map((assignment) => String(assignment.section_id)));
@@ -204,6 +213,7 @@ const sectionController = {
     }
   },
 
+
   async createSection(req, res, next) {
     try {
       const { name, grade_level, subject_name, school_year, start_time, late_after, end_time, day } = req.body;
@@ -223,6 +233,7 @@ const sectionController = {
         late_after,
         end_time,
       };
+
       if (hasSchedule) {
         const validationError = validateSchedule(schedule);
         if (validationError) return res.status(422).json({ error: validationError });
@@ -262,6 +273,7 @@ const sectionController = {
         sectionCreated = true;
       }
 
+
       if (hasSchedule) {
         const { data: existingAssignments, error: existingAssignmentsError } = await db
           .from('teacher_sections')
@@ -294,7 +306,7 @@ const sectionController = {
       }
 
       if (existingLinksRaw && existingLinksRaw.length > 0) {
-        // Re-activate archived link if the same subject was previously archived on this section
+
         const { error: linkReactivateErr } = await db
           .from('section_subjects')
           .update({
@@ -324,6 +336,7 @@ const sectionController = {
         section_created: sectionCreated,
         subject_added: subjectAdded,
       };
+
 
       if (hasSchedule) {
         const { data: existingSchedule, error: scheduleReadError } = await supabase
@@ -355,6 +368,7 @@ const sectionController = {
       next(mapScheduleDatabaseError(err));
     }
   },
+
 
   async updateSection(req, res, next) {
     try {
@@ -450,13 +464,14 @@ const sectionController = {
     }
   },
 
+
   async deleteSection(req, res, next) {
     try {
       const id = req.params.id || req.query.id;
       if (!id) return res.status(400).json({ error: 'Section ID is required.' });
       const subjectName = String(req.query.subject_name || req.body.subject_name || '').trim();
 
-      // Retrieve section info before deletion for logging
+
       const { data: sectionRow } = await supabase
         .from('sections')
         .select('*')
@@ -465,7 +480,7 @@ const sectionController = {
         .single();
       const sectionName = sectionRow ? sectionRow.name : `#${id}`;
 
-      // Check remaining active subjects for this section across both section_subjects and teacher_sections
+
       const { data: linkedSubjects } = await supabase
         .from('section_subjects')
         .select('*')
@@ -544,7 +559,7 @@ const sectionController = {
         return res.json({ ok: true, archived: true, message: 'Class or subject moved to Archive.' });
       }
 
-      // Archive the entire section + its teacher_sections into archived_sections & archived_teacher_sections
+
       let archivedViaRpc = false;
       if (typeof db.rpc === 'function') {
         const { error: rpcErr } = await db.rpc('archive_section_tx', {
@@ -607,6 +622,7 @@ const sectionController = {
     }
   },
 
+
   async listSubjects(req, res, next) {
     try {
       const subjects = await supabaseService.getSubjects();
@@ -615,6 +631,7 @@ const sectionController = {
       next(err);
     }
   },
+
 
   async createSubject(req, res, next) {
     try {
@@ -636,6 +653,7 @@ const sectionController = {
       next(err);
     }
   },
+
 
   async deleteSubject(req, res, next) {
     try {

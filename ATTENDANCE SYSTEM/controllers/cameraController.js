@@ -1,11 +1,4 @@
-/**
- * server/controllers/cameraController.js
- *
- * Handles live preview streaming, real 5-pose facial registration (JPEG + 128-D
- * face descriptor stored in Supabase), commands, and live facial recognition
- * attendance scans from the physical ESP32-CAM (RHYX M21-45 / GC2145).
- */
-
+// Controller module: handles requests, validates input, and sends responses for this feature.
 'use strict';
 
 const crypto = require('crypto');
@@ -22,19 +15,11 @@ const {
   resolveJpegBuffer,
 } = require('../backend/utils/imageEncoding');
 
-// ---------------------------------------------------------------------------
-// Configuration & In-Memory Device / Stream / Registration State
-// ---------------------------------------------------------------------------
-
-const DEFAULT_DEVICE_ID = 'ESP32-CAM-01';
-const CAMERA_ONLINE_TIMEOUT_MS = 5000;
-const HEARTBEAT_ONLINE_TIMEOUT_MS = 10000;
-const DEVICE_SYNC_THROTTLE_MS = 30000;
 const PREVIEW_COMMAND_TTL_MS = 30000;
 const ATTENDANCE_COMMAND_TTL_MS = 120000;
-const REQUIRED_POSES = 1; // Front-facing capture only
-const MATCH_COOLDOWN_MS = 8000;        // Per-student cooldown (8 seconds)
-const UNRECOGNIZED_COOLDOWN_MS = 3000; // Unrecognized warning throttle (3 seconds)
+const REQUIRED_POSES = 1;
+const MATCH_COOLDOWN_MS = 8000;
+const UNRECOGNIZED_COOLDOWN_MS = 3000;
 const MAX_RECENT_EVENTS = 40;
 const MJPEG_FRAME_HEADER = Buffer.from('--frame\r\nContent-Type: image/jpeg\r\nContent-Length: ', 'ascii');
 const MJPEG_FRAME_TAIL = Buffer.from('\r\n', 'ascii');
@@ -44,6 +29,10 @@ const IOT_DEVICE_KEYS = (process.env.IOT_DEVICE_KEYS || '')
   .map((k) => k.trim())
   .filter(Boolean);
 
+
+
+
+// Runs the is valid device key operation.
 function isValidDeviceKey(req) {
   const key = String(
     req.headers['x-device-key'] ||
@@ -58,27 +47,34 @@ function isValidDeviceKey(req) {
   });
 }
 
+
+
+// Runs the normalize device id operation.
 function normalizeDeviceId(rawId) {
   const trimmed = String(rawId || DEFAULT_DEVICE_ID).trim();
   return trimmed || DEFAULT_DEVICE_ID;
 }
 
-const deviceCommands = new Map();        // deviceId -> { command, student_id, enrollment_id, assignment_id, expiresAt? }
-const cameraFlashStates = new Map();     // deviceId -> desired onboard flash LED state
-const deviceLastSeen = new Map();        // deviceId -> timestampMs
-const deviceTelemetry = new Map();       // deviceId -> { ip, rssi, camera_ready, free_heap, psram_free, mode, updatedAt }
-const lastDeviceDbSync = new Map();      // deviceId -> timestampMs
-const latestFrames = new Map();          // deviceId -> { buffer, updatedAt, bytes }
-const streamSubscribers = new Map();     // deviceId -> Set<res>
+
+const deviceCommands = new Map();
+const cameraFlashStates = new Map();
+const deviceLastSeen = new Map();
+const deviceTelemetry = new Map();
+const lastDeviceDbSync = new Map();
+const latestFrames = new Map();
+const streamSubscribers = new Map();
 const blockedStreamSubscribers = new Set();
-const legacyFrameCounts = new Map();     // `frames:${deviceId}:${studentId}` -> count
-const registrationSessions = new Map();  // `${studentId}` -> { deviceId, teacherId, frames: Map<step, ...> }
-const scanInFlight = new Map();          // deviceId -> boolean
-const lastMatchedAtByStudent = new Map();// `${studentId}` -> timestampMs
-const lastUnrecognizedAt = new Map();    // deviceId -> timestampMs
-const recentCameraEvents = new Map();    // deviceId -> Array<event>
+const legacyFrameCounts = new Map();
+const registrationSessions = new Map();
+const scanInFlight = new Map();
+const lastMatchedAtByStudent = new Map();
+const lastUnrecognizedAt = new Map();
+const recentCameraEvents = new Map();
 let cameraEventSeq = 0;
 
+
+
+// Runs the extract device key operation.
 function extractDeviceKey(req) {
   return String(
     req.headers['x-device-key'] ||
@@ -87,6 +83,9 @@ function extractDeviceKey(req) {
   ).trim();
 }
 
+
+
+// Runs the touch device seen operation.
 function touchDeviceSeen(deviceId, deviceKey = '', telemetry = null) {
   const now = Date.now();
   deviceLastSeen.set(deviceId, now);
@@ -103,7 +102,7 @@ function touchDeviceSeen(deviceId, deviceKey = '', telemetry = null) {
     });
   }
 
-  // Periodically update the Supabase `devices` table so Admin Devices view shows Online
+
   const prevSync = lastDeviceDbSync.get(deviceId) || 0;
   if (deviceKey && now - prevSync >= DEVICE_SYNC_THROTTLE_MS && typeof supabaseService.getDeviceByKey === 'function') {
     lastDeviceDbSync.set(deviceId, now);
@@ -118,6 +117,10 @@ function touchDeviceSeen(deviceId, deviceKey = '', telemetry = null) {
   }
 }
 
+
+
+
+// Runs the assert teacher can access student operation.
 async function assertTeacherCanAccessStudent(req, student) {
   if (!req.user) {
     const err = new Error('Unauthorized: Authentication required.');
@@ -141,6 +144,9 @@ async function assertTeacherCanAccessStudent(req, student) {
   }
 }
 
+
+
+// Runs the get active command operation.
 function getActiveCommand(deviceId) {
   const entry = deviceCommands.get(deviceId);
   if (!entry) return null;
@@ -152,10 +158,16 @@ function getActiveCommand(deviceId) {
   return entry;
 }
 
+
+
+// Runs the get flash state operation.
 function getFlashState(deviceId) {
   return cameraFlashStates.get(deviceId) === true;
 }
 
+
+
+// Runs the broadcast mjpeg frame operation.
 function broadcastMjpegFrame(deviceId, jpegBuf) {
   const clients = streamSubscribers.get(deviceId);
   if (!clients || clients.size === 0) return;
@@ -173,6 +185,9 @@ function broadcastMjpegFrame(deviceId, jpegBuf) {
   }
 }
 
+
+
+// Runs the write mjpeg frame operation.
 function writeMjpegFrame(clientRes, jpegBuf) {
   if (
     clientRes.writableEnded ||
@@ -201,6 +216,10 @@ function writeMjpegFrame(clientRes, jpegBuf) {
   return true;
 }
 
+
+
+
+// Runs the record incoming frame operation.
 function recordIncomingFrame(deviceId, jpegBuf) {
   const now = Date.now();
   deviceLastSeen.set(deviceId, now);
@@ -212,6 +231,9 @@ function recordIncomingFrame(deviceId, jpegBuf) {
   broadcastMjpegFrame(deviceId, jpegBuf);
 }
 
+
+
+// Runs the push camera event operation.
 function pushCameraEvent(deviceId, event) {
   const list = recentCameraEvents.get(deviceId) || [];
   cameraEventSeq += 1;
@@ -229,6 +251,9 @@ function pushCameraEvent(deviceId, event) {
   return fullEvent;
 }
 
+
+
+// Runs the get fresh frame operation.
 function getFreshFrame(deviceId) {
   const frame = latestFrames.get(deviceId);
   if (!frame || !isValidJpegBuffer(frame.buffer)) return null;
@@ -237,6 +262,10 @@ function getFreshFrame(deviceId) {
   return { ...frame, ageMs };
 }
 
+
+
+
+// Runs the has verified registration frames operation.
 function hasVerifiedRegistrationFrames(studentId) {
   const session = registrationSessions.get(String(studentId));
   if (!session || !session.frames || session.frames.size < REQUIRED_POSES) {
@@ -256,17 +285,10 @@ function hasVerifiedRegistrationFrames(studentId) {
   return true;
 }
 
-// ---------------------------------------------------------------------------
-// Controller
-// ---------------------------------------------------------------------------
-
 const cameraController = {
   hasVerifiedRegistrationFrames,
 
-  /**
-   * GET /api/camera/devices/:deviceId/command
-   * Polled by the ESP32-CAM firmware.
-   */
+
   getDeviceCommand(req, res, next) {
     try {
       if (!isValidDeviceKey(req)) {
@@ -293,11 +315,7 @@ const cameraController = {
     }
   },
 
-  /**
-   * POST /api/camera/devices/:deviceId/heartbeat
-   * Authenticated heartbeat pushed on boot/reconnect and every 3-5 s by ESP32-CAM.
-   * Records liveness/telemetry and returns the active server operating mode.
-   */
+
   heartbeat(req, res, next) {
     try {
       if (!isValidDeviceKey(req)) {
@@ -334,11 +352,7 @@ const cameraController = {
     }
   },
 
-  /**
-   * POST /api/camera/devices/:deviceId/commands
-   * Body: { command: "preview"|"register_face"|"enroll"|"attendance"|"idle"|null, student_id?, enrollment_id?, assignment_id? }
-   * Called by the authenticated Teacher UI.
-   */
+
   async setDeviceCommand(req, res, next) {
     try {
       const deviceId = normalizeDeviceId(req.params.deviceId || req.body.device_id);
@@ -391,11 +405,7 @@ const cameraController = {
     }
   },
 
-  /**
-   * POST /api/camera/devices/:deviceId/flash
-   * Body: { enabled: boolean } or { state: "on"|"off" }
-   * The ESP32-CAM applies this desired state on its next authenticated poll.
-   */
+
   setDeviceFlash(req, res, next) {
     try {
       const deviceId = normalizeDeviceId(req.params.deviceId || (req.body && req.body.device_id));
@@ -441,10 +451,7 @@ const cameraController = {
     }
   },
 
-  /**
-   * POST /api/camera/devices/:deviceId/preview
-   * Content-Type: image/jpeg (raw JPEG body pushed continuously by ESP32-CAM in PREVIEW mode)
-   */
+
   uploadPreviewFrame(req, res, next) {
     try {
       if (!isValidDeviceKey(req)) {
@@ -470,10 +477,7 @@ const cameraController = {
     }
   },
 
-  /**
-   * GET /api/camera/devices/:deviceId/status
-   * Authenticated teacher poll returning live frame availability & freshness.
-   */
+
   getDeviceStatus(req, res, next) {
     try {
       const deviceId = normalizeDeviceId(req.params.deviceId || req.query.deviceId);
@@ -517,10 +521,7 @@ const cameraController = {
     }
   },
 
-  /**
-   * GET /api/camera/devices/:deviceId/events?since=...
-   * Polled by the Teacher Kiosk UI during live Facial Recognition attendance.
-   */
+
   getDeviceEvents(req, res, next) {
     try {
       const deviceId = normalizeDeviceId(req.params.deviceId || req.query.deviceId);
@@ -564,11 +565,7 @@ const cameraController = {
     }
   },
 
-  /**
-   * POST /api/camera/stream-token
-   * POST /api/camera/devices/:deviceId/stream-token
-   * Issues a short-lived, stream-scoped capability token for <img> MJPEG streams.
-   */
+
   issueStreamToken(req, res, next) {
     try {
       const deviceId = normalizeDeviceId(req.params.deviceId || req.query.deviceId || (req.body && req.body.deviceId));
@@ -583,9 +580,7 @@ const cameraController = {
     }
   },
 
-  /**
-   * Middleware: allows either authenticated Teacher/Admin header or a valid short-lived stream_token.
-   */
+
   requireStreamAccess(req, res, next) {
     if (req.user && (req.user.role === 'Teacher' || req.user.role === 'Administrator')) {
       return next();
@@ -600,11 +595,7 @@ const cameraController = {
     return next();
   },
 
-  /**
-   * GET /api/camera/stream
-   * GET /api/camera/devices/:deviceId/stream
-   * Live MJPEG stream (multipart/x-mixed-replace; boundary=frame) for the Teacher modal & Kiosk.
-   */
+
   streamLiveFrames(req, res, next) {
     try {
       const deviceId = normalizeDeviceId(req.params.deviceId || req.query.deviceId);
@@ -642,10 +633,7 @@ const cameraController = {
     }
   },
 
-  /**
-   * GET /api/camera/frame
-   * GET /api/camera/devices/:deviceId/frame
-   */
+
   getLatestFrame(req, res, next) {
     try {
       const deviceId = normalizeDeviceId(req.params.deviceId || req.query.deviceId);
@@ -679,12 +667,7 @@ const cameraController = {
     }
   },
 
-  /**
-   * POST /api/camera/devices/:deviceId/registrations/:studentId/capture
-   * Body: { step: 1, pose: "Front Face" }
-   * Captures a live JPEG frame from the ESP32-CAM, validates that a single
-   * straight-ahead frontal face is clearly visible, and extracts a 128-D descriptor.
-   */
+
   async captureRegistrationPose(req, res, next) {
     const requestStartedAt = Date.now();
     try {
@@ -779,11 +762,7 @@ const cameraController = {
     }
   },
 
-  /**
-   * POST /api/camera/devices/:deviceId/registrations/:studentId/complete
-   * Persists the reference face photo to Supabase Storage and stores the
-   * public photo_url + 128-D descriptors in `students.face_template_id`.
-   */
+
   async completeRegistration(req, res, next) {
     const requestStartedAt = Date.now();
     try {
@@ -909,10 +888,7 @@ const cameraController = {
     }
   },
 
-  /**
-   * DELETE /api/camera/devices/:deviceId/registrations/:studentId
-   * Discards incomplete registration frames and stops preview mode.
-   */
+
   cancelRegistration(req, res, next) {
     try {
       const deviceId = normalizeDeviceId(req.params.deviceId);
@@ -930,10 +906,7 @@ const cameraController = {
     }
   },
 
-  /**
-   * POST /api/camera/devices/:deviceId/frames
-   * Legacy device-driven registration frame endpoint (kept for firmware compatibility).
-   */
+
   async uploadRegistrationFrame(req, res, next) {
     try {
       if (!isValidDeviceKey(req)) {
@@ -1029,10 +1002,7 @@ const cameraController = {
     }
   },
 
-  /**
-   * POST /api/camera/devices/:deviceId/scan
-   * Live attendance frame scan from ESP32-CAM.
-   */
+
   async attendanceScan(req, res, next) {
     try {
       if (!isValidDeviceKey(req)) {
@@ -1114,7 +1084,7 @@ const cameraController = {
         return res.json({ ok: false, reason, command: currentCommand });
       }
 
-      // Per-student cooldown (8 seconds) to prevent spamming DB while standing in front of cam
+
       const now = Date.now();
       const cooldownKey = `${matchResult.student_db_id || matchResult.student_id}`;
       const lastMatched = lastMatchedAtByStudent.get(cooldownKey) || 0;

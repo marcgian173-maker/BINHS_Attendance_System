@@ -1,8 +1,5 @@
-/**
- * server/utils/text.js
- * Shared text normalization helpers for names, sections, subjects, and grade levels.
- */
-
+// Utility module: provides shared helper functions used across the backend.
+// Runs the to title case operation.
 function toTitleCase(value) {
   if (value === undefined || value === null) return '';
   const cleaned = String(value).trim().replace(/\s+/g, ' ');

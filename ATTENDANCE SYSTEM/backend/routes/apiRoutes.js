@@ -1,8 +1,4 @@
-/**
- * server/routes/apiRoutes.js
- * Central router connecting Express controllers with full backward compatibility.
- * Secured with Rate Limiting, Authentication Guards, and Role-Based Access Control (RBAC).
- */
+// API routes: maps web and device requests to their controller operations.
 const express = require('express');
 const router = express.Router();
 const rateLimit = require('express-rate-limit');
@@ -30,7 +26,7 @@ const deviceController = require('../../controllers/deviceController');
 const cameraController = require('../../controllers/cameraController');
 const fingerprintDeviceAuth = require('../middleware/fingerprintDeviceAuth');
 
-// Rate limiters for critical endpoints
+
 const authLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 5,
@@ -62,10 +58,13 @@ const activityLimiter = rateLimit({
   message: { error: 'Session activity limit exceeded. Please try again shortly.' },
 });
 
-// Apply token authentication across all API routes to extract identity
+
 router.use(authenticateToken);
 
-// --- 1. AUTHENTICATION (Public + Lockout Protected) ---
+
+
+
+// Handles POST requests for ['/auth/login', '/auth.php'].
 router.post(['/auth/login', '/auth.php'], (req, res, next) => {
   const action = req.query.action;
   if (action === 'logout') return authController.logout(req, res, next);
@@ -74,33 +73,73 @@ router.post(['/auth/login', '/auth.php'], (req, res, next) => {
     return authController.login(req, res, next);
   });
 });
+
+
+// Handles GET requests for ['/auth/lockout-status'].
 router.get(['/auth/lockout-status'], (req, res) => {
   return authController.lockoutStatus(req, res);
 });
+
+
+// Handles GET requests for ['/auth/me', '/auth.php'].
 router.get(['/auth/me', '/auth.php'], requireAuth, (req, res, next) => {
   return authController.me(req, res, next);
 });
+
+
+// Handles POST requests for /auth/logout.
 router.post('/auth/logout', requireAuth, authController.logout);
+
+
+// Handles POST requests for /auth/activity.
 router.post('/auth/activity', requireAuth, activityLimiter, authController.activity);
 
+
+
+// Handles POST requests for /auth/verify-otp.
 router.post('/auth/verify-otp', authLimiter, authController.verifyOtp);
+
+
+// Handles POST requests for /auth/resend-otp.
 router.post('/auth/resend-otp', authLimiter, authController.resendOtp);
+
+
+// Handles POST requests for /auth/forgot-password.
 router.post('/auth/forgot-password', authLimiter, authController.forgotPassword);
+
+
+// Handles POST requests for /auth/validate-reset-token.
 router.post('/auth/validate-reset-token', authLimiter, authController.validateResetToken);
+
+
+// Handles POST requests for /auth/reset-password.
 router.post('/auth/reset-password', authLimiter, authController.resetPassword);
 
-// --- 2. DASHBOARD (Authenticated Staff) ---
+
+
+
+// Handles GET requests for ['/dashboard', '/dashboard.php'].
 router.get(['/dashboard', '/dashboard.php'], requireAuth, dashboardController.getSummary);
 
-// --- 3. ATTENDANCE & IOT SCAN (ESP32 / ESP32-CAM) ---
+
+
+
+// Handles POST requests for /attendance/sessions/start.
 router.post('/attendance/sessions/start', requireTeacherOnly, attendanceController.startSession);
+
+
+// Handles POST requests for /attendance/sessions/end.
 router.post('/attendance/sessions/end', requireTeacherOnly, attendanceController.endSession);
+
+
+// Handles GET requests for /attendance/sessions/status.
 router.get('/attendance/sessions/status', requireTeacherOnly, attendanceController.getSessionStatus);
-// IoT scan validated via device_key and rate-limited
+
+
+// Handles POST requests for /attendance/scan.
 router.post('/attendance/scan', scanLimiter, attendanceController.deviceScan);
 
-// --- 3b. ESP32-CAM CAMERA DEVICE ROUTES ---
-// Device command polling & authenticated heartbeat (called by ESP32-CAM firmware)
+
 router.get(
   '/camera/devices/:deviceId/command',
   cameraController.getDeviceCommand
@@ -109,13 +148,11 @@ router.post(
   '/camera/devices/:deviceId/heartbeat',
   cameraController.heartbeat
 );
-// Live preview JPEG push from ESP32-CAM
 router.post(
   '/camera/devices/:deviceId/preview',
   express.raw({ type: 'image/jpeg', limit: '500kb' }),
   cameraController.uploadPreviewFrame
 );
-// Teacher UI sets the active camera command (preview / register_face / attendance / idle)
 router.post(
   '/camera/devices/:deviceId/commands',
   requireTeacher,
@@ -126,19 +163,16 @@ router.post(
   requireTeacher,
   cameraController.setDeviceFlash
 );
-// Teacher UI polls ESP32-CAM live sensor connection status
 router.get(
   '/camera/devices/:deviceId/status',
   requireTeacher,
   cameraController.getDeviceStatus
 );
-// Teacher Kiosk polls live facial recognition events (recognized / unrecognized)
 router.get(
   '/camera/devices/:deviceId/events',
   requireTeacher,
   cameraController.getDeviceEvents
 );
-// Low-latency live MJPEG stream & latest-frame endpoints for Teacher UI
 router.post(
   '/camera/stream-token',
   requireTeacher,
@@ -169,7 +203,6 @@ router.get(
   cameraController.requireStreamAccess,
   cameraController.getLatestFrame
 );
-// 5-step real sensor frame capture & verified completion
 router.post(
   '/camera/devices/:deviceId/registrations/:studentId/capture',
   requireTeacherOnly,
@@ -185,13 +218,11 @@ router.delete(
   requireTeacherOnly,
   cameraController.cancelRegistration
 );
-// Registration frame upload (raw JPEG body from ESP32-CAM)
 router.post(
   '/camera/devices/:deviceId/frames',
   express.raw({ type: 'image/jpeg', limit: '500kb' }),
   cameraController.uploadRegistrationFrame
 );
-// Live attendance face-scan frame (raw JPEG body from ESP32-CAM)
 router.post(
   '/camera/devices/:deviceId/scan',
   scanLimiter,
@@ -199,13 +230,34 @@ router.post(
   cameraController.attendanceScan
 );
 
-// --- 3a. FINGERPRINT SENSOR INTEGRATION ---
+
+
+
+// Handles GET requests for /fingerprint/devices.
 router.get('/fingerprint/devices', requireTeacher, fingerprintController.listDevices);
+
+
+// Handles GET requests for /fingerprint/device-status.
 router.get('/fingerprint/device-status', requireTeacher, fingerprintController.listDeviceStatuses);
+
+
+// Handles GET requests for /fingerprint/roster.
 router.get('/fingerprint/roster', requireTeacher, fingerprintController.listFingerprintRoster);
+
+
+// Handles POST requests for /fingerprint/enrollments.
 router.post('/fingerprint/enrollments', requireTeacherOnly, fingerprintController.createEnrollment);
+
+
+// Handles GET requests for /fingerprint/enrollments/:enrollmentId.
 router.get('/fingerprint/enrollments/:enrollmentId', requireTeacher, fingerprintController.getEnrollmentStatus);
+
+
+// Handles DELETE requests for /fingerprint/enrollments/:enrollmentId.
 router.delete('/fingerprint/enrollments/:enrollmentId', requireTeacherOnly, fingerprintController.cancelEnrollment);
+
+
+// Handles GET requests for /fingerprint/scan-events.
 router.get('/fingerprint/scan-events', requireTeacher, fingerprintController.listScanEvents);
 router.get(
   '/fingerprint/devices/:deviceId/command',
@@ -234,6 +286,7 @@ router.post(
   fingerprintController.attendanceScan
 );
 
+
 router.all(['/attendance', '/attendance.php'], (req, res, next) => {
   if (req.method === 'POST') {
     if (req.query.action === 'device_scan') {
@@ -250,73 +303,199 @@ router.all(['/attendance', '/attendance.php'], (req, res, next) => {
   return requireAuth(req, res, () => attendanceController.list(req, res, next));
 });
 
+
+
+// Handles PATCH requests for /attendance/:id.
 router.patch('/attendance/:id', requireAuth, attendanceController.update);
+
+
+// Handles DELETE requests for /attendance/:id.
 router.delete('/attendance/:id', requireAdmin, attendanceController.delete);
 
-// --- 4. STUDENTS (Teachers & Admins) ---
+
+
+
+// Handles GET requests for ['/students', '/students.php'].
 router.get(['/students', '/students.php'], requireAuth, (req, res, next) => {
   return req.query.id
     ? studentController.getById(req, res, next)
     : studentController.list(req, res, next);
 });
+
+
+// Handles GET requests for /students/:id.
 router.get('/students/:id', requireAuth, studentController.getById);
+
+
+// Handles POST requests for ['/students', '/students.php'].
 router.post(['/students', '/students.php'], requireAuth, studentController.create);
+
+
+// Handles PATCH requests for ['/students/:id', '/students.php'].
 router.patch(['/students/:id', '/students.php'], requireAuth, studentController.update);
+
+
+// Handles PUT requests for ['/students/:id', '/students.php'].
 router.put(['/students/:id', '/students.php'], requireAuth, studentController.update);
+
+
+// Handles DELETE requests for ['/students/:id', '/students.php'].
 router.delete(['/students/:id', '/students.php'], requireAdmin, studentController.delete);
+
+
+// Handles POST requests for /students/:id/biometrics.
 router.post('/students/:id/biometrics', requireTeacherOnly, studentController.updateBiometrics);
 
-// --- 5. SECTIONS & SUBJECTS ---
+
+
+
+// Handles GET requests for ['/sections', '/sections.php'].
 router.get(['/sections', '/sections.php'], requireAuth, sectionController.listSections);
+
+
+// Handles POST requests for ['/sections', '/sections.php'].
 router.post(['/sections', '/sections.php'], requireAdmin, sectionController.createSection);
+
+
+// Handles PATCH requests for /sections/:id.
 router.patch('/sections/:id', requireAdmin, sectionController.updateSection);
+
+
+// Handles PATCH requests for /sections.php.
 router.patch('/sections.php', requireAdmin, sectionController.updateSection);
+
+
+// Handles PUT requests for /sections.php.
 router.put('/sections.php', requireAdmin, sectionController.updateSection);
+
+
+// Handles DELETE requests for /sections/:id.
 router.delete('/sections/:id', requireAdmin, sectionController.deleteSection);
+
+
+// Handles DELETE requests for /sections.php.
 router.delete('/sections.php', requireAdmin, sectionController.deleteSection);
 
+
+
+// Handles GET requests for ['/subjects', '/subjects.php'].
 router.get(['/subjects', '/subjects.php'], requireAuth, sectionController.listSubjects);
+
+
+// Handles POST requests for ['/subjects', '/subjects.php'].
 router.post(['/subjects', '/subjects.php'], requireAdmin, sectionController.createSubject);
+
+
+// Handles DELETE requests for ['/subjects', '/subjects.php'].
 router.delete(['/subjects', '/subjects.php'], requireAdmin, sectionController.deleteSubject);
 
-// --- 6. USERS / TEACHERS (Administrator Only) ---
+
+
+
+// Handles GET requests for ['/users', '/users.php'].
 router.get(['/users', '/users.php'], requireAdmin, userController.list);
+
+
+// Handles POST requests for ['/users', '/users.php'].
 router.post(['/users', '/users.php'], requireAdmin, userController.create);
+
+
+// Handles PATCH requests for ['/users/:id', '/users.php'].
 router.patch(['/users/:id', '/users.php'], requireAdmin, userController.update);
+
+
+// Handles PUT requests for ['/users/:id', '/users.php'].
 router.put(['/users/:id', '/users.php'], requireAdmin, userController.update);
+
+
+// Handles DELETE requests for ['/users/:id', '/users.php'].
 router.delete(['/users/:id', '/users.php'], requireAdmin, userController.delete);
 
-// --- 7. SCHEDULES ---
+
+
+
+// Handles GET requests for ['/schedule', '/schedule.php'].
 router.get(['/schedule', '/schedule.php'], requireAuth, scheduleController.list);
+
+
+// Handles POST requests for ['/schedule', '/schedule.php'].
 router.post(['/schedule', '/schedule.php'], requireAdmin, scheduleController.update);
+
+
+// Handles PUT requests for ['/schedule', '/schedule.php'].
 router.put(['/schedule', '/schedule.php'], requireAdmin, scheduleController.update);
+
+
+// Handles DELETE requests for ['/schedule', '/schedule.php'].
 router.delete(['/schedule', '/schedule.php'], requireAdmin, scheduleController.delete);
 
-// --- 7a. DEVICES ---
+
+
+
+// Handles GET requests for ['/devices', '/devices.php'].
 router.get(['/devices', '/devices.php'], requireAdmin, deviceController.list);
+
+
+// Handles POST requests for ['/devices', '/devices.php'].
 router.post(['/devices', '/devices.php'], requireAdmin, deviceController.create);
+
+
+// Handles PATCH requests for ['/devices/:id', '/devices.php'].
 router.patch(['/devices/:id', '/devices.php'], requireAdmin, deviceController.update);
+
+
+// Handles PUT requests for ['/devices/:id', '/devices.php'].
 router.put(['/devices/:id', '/devices.php'], requireAdmin, deviceController.update);
+
+
+// Handles DELETE requests for ['/devices/:id', '/devices.php'].
 router.delete(['/devices/:id', '/devices.php'], requireAdmin, deviceController.delete);
 
-// --- 8. REPORTS (Authenticated Staff) ---
+
+
+
+// Handles GET requests for ['/reports', '/reports.php'].
 router.get(['/reports', '/reports.php'], requireAuth, reportController.generate);
 
-// --- 9. ACTIVITY LOGS ---
+
+
+
+// Handles GET requests for ['/logs', '/logs.php'].
 router.get(['/logs', '/logs.php'], requireAdmin, logController.list);
+
+
+// Handles POST requests for ['/logs', '/logs.php'].
 router.post(['/logs', '/logs.php'], requireAuth, logController.create);
+
+
+// Handles POST requests for /activity-logs/attendance-report.
 router.post('/activity-logs/attendance-report', requireAuth, logController.createAttendanceReport);
 
-// --- 9a. ARCHIVE & RESTORE (Administrator Only) ---
+
+
+
+// Handles GET requests for ['/archive', '/archive.php'].
 router.get(['/archive', '/archive.php'], requireAdmin, archiveController.list);
+
+
+// Handles POST requests for /archive/:entity/:id/restore.
 router.post('/archive/:entity/:id/restore', requireAdmin, archiveController.restore);
+
+
+// Handles POST requests for /archive.php.
 router.post('/archive.php', requireAdmin, (req, res, next) => {
   if (req.query.action === 'restore') return archiveController.restore(req, res, next);
   return res.status(400).json({ error: 'Unsupported archive action.' });
 });
+
+
+// Handles DELETE requests for ['/archive/:entity/:id', '/archive.php'].
 router.delete(['/archive/:entity/:id', '/archive.php'], requireAdmin, archiveController.permanentDelete);
 
-// --- 10. DEVICES / HEALTH CHECK (Public Status) ---
+
+
+
+// Handles GET requests for /health.
 router.get('/health', (req, res) => {
   res.json({
     status: 'online',

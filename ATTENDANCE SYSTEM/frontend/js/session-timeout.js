@@ -1,3 +1,4 @@
+// Browser module: handles session timeout page behavior and communicates with backend APIs.
 (function (global) {
   'use strict';
 
@@ -17,6 +18,7 @@
       : null;
   var sessionRole = normalizeRole(session && session.role);
 
+
   if (!expectedRole || !session || sessionRole !== expectedRole ||
       !session.token || !tokenPayload || !tokenPayload.session_id) {
     return;
@@ -30,6 +32,8 @@
   var stopped = false;
   var timeoutStarted = false;
 
+
+  // Runs the load session operation.
   function loadSession() {
     try {
       return JSON.parse(global.localStorage.getItem('att_user') || 'null');
@@ -38,6 +42,8 @@
     }
   }
 
+
+  // Runs the normalize role operation.
   function normalizeRole(role) {
     var value = String(role || '').trim().toLowerCase();
     if (value === 'administrator' || value === 'admin') return 'Administrator';
@@ -45,6 +51,9 @@
     return null;
   }
 
+
+
+  // Runs the decode token payload operation.
   function decodeTokenPayload(token) {
     if (typeof token !== 'string') return null;
     var parts = token.split('.');
@@ -64,6 +73,8 @@
     }
   }
 
+
+  // Runs the get token issued at ms operation.
   function getTokenIssuedAtMs(token, payload) {
     if (!payload || !Number.isFinite(Number(payload.iat))) return 0;
     return token.split('.').length === 2
@@ -71,6 +82,8 @@
       : Number(payload.iat) * 1000;
   }
 
+
+  // Runs the get initial activity time operation.
   function getInitialActivityTime() {
     var sessionStartedAt = Number(session.session_activity_at) || tokenIssuedAtMs;
     try {
@@ -85,6 +98,9 @@
     return sessionStartedAt || Date.now();
   }
 
+
+
+  // Runs the api base operation.
   function apiBase() {
     var location = global.location;
     return location.protocol === 'file:' ||
@@ -94,12 +110,17 @@
       : '';
   }
 
+
+
+  // Runs the schedule timeout operation.
   function scheduleTimeout() {
     if (timeoutHandle) global.clearTimeout(timeoutHandle);
     var remaining = Math.max(0, lastActivityAt + IDLE_TIMEOUT_MS - Date.now());
     timeoutHandle = global.setTimeout(checkTimeout, remaining);
   }
 
+
+  // Runs the check timeout operation.
   function checkTimeout() {
     if (stopped) return;
     var sharedActivityAt = readSharedActivityTime();
@@ -112,6 +133,8 @@
     beginTimeoutLogout();
   }
 
+
+  // Runs the read shared activity time operation.
   function readSharedActivityTime() {
     try {
       var stored = JSON.parse(global.localStorage.getItem(ACTIVITY_STORAGE_KEY) || 'null');
@@ -123,6 +146,9 @@
     }
   }
 
+
+
+  // Runs the broadcast activity operation.
   function broadcastActivity(timestamp, force) {
     if (!force && timestamp - lastBroadcastAt < ACTIVITY_BROADCAST_INTERVAL_MS) return;
     lastBroadcastAt = timestamp;
@@ -136,6 +162,9 @@
     }
   }
 
+
+
+  // Runs the send activity ping operation.
   function sendActivityPing(timestamp) {
     if (timestamp - lastPingAt < ACTIVITY_PING_INTERVAL_MS) return;
     lastPingAt = timestamp;
@@ -161,6 +190,9 @@
     });
   }
 
+
+
+  // Runs the record activity operation.
   function recordActivity(event) {
     if (stopped || !event.isTrusted) return;
     var timestamp = Date.now();
@@ -172,11 +204,15 @@
     sendActivityPing(timestamp);
   }
 
+
+  // Runs the clear timers operation.
   function clearTimers() {
     if (timeoutHandle) global.clearTimeout(timeoutHandle);
     timeoutHandle = null;
   }
 
+
+  // Runs the clear local session operation.
   function clearLocalSession() {
     global.localStorage.removeItem('att_user');
     global.localStorage.removeItem(ACTIVITY_STORAGE_KEY);
@@ -184,12 +220,16 @@
     global.sessionStorage.removeItem('att_mfa_pending');
   }
 
+
+  // Runs the redirect to login operation.
   function redirectToLogin() {
     if (!/\/login(?:\.html)?$/i.test(global.location.pathname)) {
       global.location.replace('login.html');
     }
   }
 
+
+  // Runs the show timeout notice operation.
   function showTimeoutNotice() {
     var toast = global.document.getElementById('toast');
     if (!toast) return false;
@@ -198,6 +238,9 @@
     return true;
   }
 
+
+
+  // Runs the begin ordinary logout operation.
   function beginOrdinaryLogout() {
     if (stopped) return;
     stopped = true;
@@ -209,6 +252,9 @@
     redirectToLogin();
   }
 
+
+
+  // Runs the begin timeout logout operation.
   function beginTimeoutLogout() {
     if (stopped || timeoutStarted) return;
     timeoutStarted = true;
@@ -248,6 +294,7 @@
     clearLocalSession();
     global.setTimeout(redirectToLogin, noticeDisplayed ? TIMEOUT_REDIRECT_DELAY_MS : 0);
   }
+
 
   global.document.addEventListener('pointermove', recordActivity, { passive: true });
   global.document.addEventListener('pointerdown', recordActivity, { passive: true });

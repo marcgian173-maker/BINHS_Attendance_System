@@ -1,15 +1,16 @@
-/**
- * supabase-adapter.js — Express.js Backend API Adapter.
- * Routes all frontend API calls exclusively through the authenticated Express.js backend (/api/*).
- * No direct Supabase connections or credentials are used in the browser.
- */
+// Browser module: handles supabase adapter page behavior and communicates with backend APIs.
 (function (global) {
   'use strict';
 
+
+  // Runs the today pht operation.
   function todayPHT() {
     return PHT.getPhilippineDate();
   }
 
+
+
+  // Runs the get api base operation.
   function getApiBase() {
     if (typeof global.location === 'object' &&
         (global.location.port === '5500' || global.location.port === '5501')) {
@@ -18,6 +19,8 @@
     return '';
   }
 
+
+  // Runs the get current user operation.
   function getCurrentUser() {
     try {
       return JSON.parse(localStorage.getItem('att_user') || 'null');
@@ -26,10 +29,14 @@
     }
   }
 
+
+  // Runs the get auth token operation.
   function getAuthToken(user) {
     return user && user.token ? String(user.token) : '';
   }
 
+
+  // Runs the parse query operation.
   function parseQuery(url) {
     var q = {};
     var idx = String(url || '').indexOf('?');
@@ -41,12 +48,17 @@
     return q;
   }
 
+
+  // Runs the get base url operation.
   function getBaseUrl(url) {
     var s = String(url || '');
     var idx = s.indexOf('?');
     return idx >= 0 ? s.slice(0, idx) : s;
   }
 
+
+
+  // Runs the get log category operation.
   function getLogCategory(action, storedCategory) {
     var existingCategory = String(storedCategory || '').trim().toLowerCase();
     if (existingCategory === 'attendance correction or manual modification' ||
@@ -83,7 +95,10 @@
     return null;
   }
 
+
   var lastLoggedAction = { key: '', time: 0 };
+
+  // Runs the log action operation.
   function logAction(action, details, result, explicitCat) {
     var user = getCurrentUser();
     var token = getAuthToken(user);
@@ -121,6 +136,7 @@
 
   global.logAction = logAction;
 
+
   global.logAttendanceReportActivity = function (action) {
     var user = getCurrentUser();
     var token = getAuthToken(user);
@@ -153,9 +169,7 @@
     });
   };
 
-  /**
-   * Routes all frontend API calls to the Express.js backend (/api/*).
-   */
+
   global.supabaseApiRouter = function (path, opts) {
     opts = opts || {};
     var method = (opts.method || 'GET').toUpperCase();

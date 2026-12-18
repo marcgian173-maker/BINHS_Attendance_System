@@ -1,6 +1,4 @@
-/**
- * Device management endpoints for the administrator portal.
- */
+// Controller module: handles requests, validates input, and sends responses for this feature.
 const crypto = require('crypto');
 const { supabase } = require('../backend/config/supabase');
 const supabaseService = require('../backend/services/supabaseService');
@@ -14,6 +12,7 @@ const {
 const DEVICE_STATUSES = new Set(['Online', 'Offline', 'Error', 'Maintenance']);
 
 const deviceController = {
+
   async list(req, res, next) {
     try {
       const { data, error } = await supabase
@@ -24,6 +23,7 @@ const deviceController = {
 
       const devices = excludeArchived(data).map((device) => ({
         ...device,
+
         status: device.status === 'Online' && device.last_seen &&
           Date.now() - Date.parse(device.last_seen) > 5 * 60 * 1000
           ? 'Offline'
@@ -34,6 +34,7 @@ const deviceController = {
       next(err);
     }
   },
+
 
   async create(req, res, next) {
     try {
@@ -47,6 +48,7 @@ const deviceController = {
       if (!DEVICE_STATUSES.has(status)) {
         return res.status(400).json({ error: 'Invalid device status.' });
       }
+
 
       const deviceKey = crypto.randomBytes(32).toString('hex');
       const { data, error } = await supabase
@@ -76,6 +78,7 @@ const deviceController = {
       next(err);
     }
   },
+
 
   async update(req, res, next) {
     try {
@@ -110,10 +113,12 @@ const deviceController = {
     }
   },
 
+
   async delete(req, res, next) {
     try {
       const id = req.params.id || req.query.id;
       if (!id) return res.status(400).json({ error: 'Device ID is required.' });
+
       const db = typeof supabaseService.getAdminClient === 'function' ? supabaseService.getAdminClient() : supabase;
       const { data: device } = await db
         .from('devices')

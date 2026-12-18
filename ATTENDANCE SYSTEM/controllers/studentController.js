@@ -1,13 +1,14 @@
-/**
- * server/controllers/studentController.js
- * Student management controller (including gender and biometric statuses).
- */
+// Controller module: handles requests, validates input, and sends responses for this feature.
 const { supabase } = require('../backend/config/supabase');
 const supabaseService = require('../backend/services/supabaseService');
 const { toTitleCase } = require('../backend/utils/text');
 const { extractFaceImageUrl } = require('../backend/services/faceRecognitionService');
 const { getArchivedByLabel, isArchivedRow } = require('../backend/utils/archiveHelpers');
 
+
+
+
+// Runs the normalize student operation.
 function normalizeStudent(student) {
   const section = student && student.sections;
   const rawGender = String(student.gender || student.sex || '').trim().toLowerCase();
@@ -28,6 +29,9 @@ function normalizeStudent(student) {
   };
 }
 
+
+
+// Runs the normalize gender operation.
 function normalizeGender(value) {
   const rawGender = String(value == null ? '' : value).trim().toLowerCase();
   if (!rawGender) return null;
@@ -36,11 +40,17 @@ function normalizeGender(value) {
   return undefined;
 }
 
+
+
+// Runs the get teacher assignments operation.
 async function getTeacherAssignments(req) {
   if (!req.user || req.user.role !== 'Teacher') return null;
   return supabaseService.getTeacherAssignments(req.user.id || req.user.user_id);
 }
 
+
+
+// Runs the is in teacher scope operation.
 function isInTeacherScope(student, assignments) {
   return assignments.some((assignment) =>
     String(assignment.section_id) === String(student.section_id)
@@ -48,6 +58,7 @@ function isInTeacherScope(student, assignments) {
 }
 
 const studentController = {
+
   async list(req, res, next) {
     try {
       const { section_id, search, gender, q, status } = req.query;
@@ -87,6 +98,7 @@ const studentController = {
     }
   },
 
+
   async getById(req, res, next) {
     try {
       const id = req.params.id || req.query.id;
@@ -109,6 +121,7 @@ const studentController = {
     }
   },
 
+
   async create(req, res, next) {
     try {
       const { student_id, full_name, gender, section_id, school_year, is_active } = req.body;
@@ -119,7 +132,7 @@ const studentController = {
         return res.status(403).json({ error: 'You can only add students to an assigned section.' });
       }
 
-      // Validate Student ID
+
       const sid = String(student_id || '').trim();
       if (!sid) {
         return res.status(400).json({ error: 'Student ID is required. Please enter a Student ID.' });
@@ -130,7 +143,7 @@ const studentController = {
       if (!/^2026-[A-Za-z0-9]{4}$/.test(sid)) {
         return res.status(400).json({ error: 'Invalid Student ID. Student IDs must follow the format 2026-XXXX.' });
       }
-      // Validate Student Name
+
       let studentName = toTitleCase(full_name);
       if (!studentName) {
         return res.status(400).json({ error: 'Student name is required.' });
@@ -141,7 +154,6 @@ const studentController = {
       if (!/^[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF\u0100-\u024F\s'\-]+$/.test(studentName)) {
         return res.status(400).json({ error: 'Please enter a valid student name. Only letters, spaces, hyphens, and apostrophes are allowed.' });
       }
-      // Fake name detection
       const keyboardPatterns = ['asdf', 'asdfg', 'asdfgh', 'qwerty', 'qwert', 'zxcv', 'zxcvb', 'wasd', 'asd', 'dsd', 'fgh', 'jkl', 'hjkl', 'sdfg', 'dfgh', 'cvbn', 'vbnm'];
       const placeholders = ['test', 'testing', 'abc', 'abcd', 'abcde', 'abcdef', 'xyz', 'hello', 'world', 'sample', 'name', 'student', 'admin', 'user', 'foo', 'bar', 'baz', 'password', 'null', 'undefined', 'none', 'blank', 'empty', 'unknown', 'anonymous', 'fake', 'dummy', 'placeholder', 'lorem', 'ipsum', 'example', 'default'];
       const nameParticles = ['de', 'del', 'dela', 'di', 'da', 'la', 'le', 'el', 'van', 'von', 'dos', 'das', 'ng', 'ii', 'iii', 'iv', 'jr', 'sr'];
@@ -179,14 +191,14 @@ const studentController = {
       if (nameWords.every(w => placeholders.includes(w.replace(/['\-]/g, '')))) {
         return res.status(400).json({ error: "Please enter a valid student's full name. Fake, random, or meaningless names are not allowed." });
       }
-      // Format to Title Case
+
       studentName = studentName.toLowerCase().split(' ').map(word => {
         if (word.includes('-')) return word.split('-').map(p => p ? p.charAt(0).toUpperCase() + p.slice(1) : p).join('-');
         if (word.includes("'")) return word.split("'").map(p => p ? p.charAt(0).toUpperCase() + p.slice(1) : p).join("'");
         return word ? word.charAt(0).toUpperCase() + word.slice(1) : word;
       }).join(' ');
 
-      // Check if student ID already exists (including archived/inactive)
+
       const existing = await supabaseService.getStudentByExternalId(sid);
       if (existing) {
         return res.status(409).json({ error: 'This Student ID already exists. Please use a unique Student ID.' });
@@ -219,12 +231,14 @@ const studentController = {
     }
   },
 
+
   async update(req, res, next) {
     try {
       const id = req.params.id || req.query.id || req.body.id;
       if (!id) {
         return res.status(400).json({ error: 'Student ID is required.' });
       }
+
       if (req.body.face_registered !== undefined ||
         req.body.fingerprint_registered !== undefined ||
         req.body.fingerprint_id !== undefined ||
@@ -241,7 +255,7 @@ const studentController = {
         return res.status(403).json({ error: 'You do not have access to this student.' });
       }
 
-      // ---- register_face action (must come from verified real ESP32-CAM frames) ----
+
       if (req.query.action === 'register_face') {
         const student = existingStudent || await supabaseService.getStudentById(id);
         if (!student) {
@@ -265,6 +279,7 @@ const studentController = {
       });
         return res.json({ ok: true, data: updated });
       }
+
 
       if (req.query.action === 'toggle_status' || req.body.action === 'toggle_status') {
         const student = existingStudent || await supabaseService.getStudentById(id);
@@ -326,6 +341,7 @@ const studentController = {
     }
   },
 
+
   async delete(req, res, next) {
     try {
       const id = req.params.id || req.query.id;
@@ -358,9 +374,7 @@ const studentController = {
     }
   },
 
-  /**
-   * Update a facial template. Fingerprints must be enrolled on their sensor.
-   */
+
   async updateBiometrics(req, res, next) {
     try {
       if (!req.user) {

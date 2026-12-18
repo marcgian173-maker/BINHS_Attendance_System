@@ -1,5 +1,7 @@
+// Browser module: handles fingerprint client page behavior and communicates with backend APIs.
 (function (global) {
   'use strict';
+
 
   global.fingerprintApi = function (path, options) {
     options = options || {};
@@ -15,6 +17,8 @@
     if (token) headers.Authorization = 'Bearer ' + token;
     if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
 
+
+    // Runs the send request operation.
     function sendRequest(requestHeaders) {
       var timeoutMs = Number(options.timeoutMs) || (path === 'device-status' ? 2000 : 10000);
       var controller = typeof global.AbortController === 'function'
@@ -52,6 +56,7 @@
 
     return sendRequest(headers).then(function (first) {
       if (first.response.ok) return first.data;
+
       if (first.response.status === 401) {
         if (first.data && first.data.code === 'SESSION_TIMEOUT' && global.attendanceSessionTimeout) {
           global.attendanceSessionTimeout.handleServerTimeout();
@@ -64,6 +69,7 @@
       throw new Error(first.data.error || 'Fingerprint request failed (' + first.response.status + ').');
     });
   };
+
 
   global.startFingerprintScanPolling = function (onEvent, onError, options, onConnected) {
     options = options || {};
@@ -78,10 +84,14 @@
     var reportedError = false;
     var retryCount = 0;
 
+
+    // Runs the schedule poll operation.
     function schedulePoll(delay) {
       if (!stopped) timer = setTimeout(poll, delay);
     }
 
+
+    // Runs the poll operation.
     function poll() {
       if (stopped) return;
       if (!document.hidden) {
@@ -89,6 +99,7 @@
           reportedError = false;
           retryCount = 0;
           if (onConnected) onConnected();
+
           (result.events || []).forEach(function (event) {
             if (event.created_at && event.created_at > cursor) cursor = event.created_at;
             var eventKey = String(event.event_id || '');
@@ -121,6 +132,7 @@
     };
   };
 
+
   global.startFingerprintDeviceStatusPolling = function (onStatus, onError, intervalMs) {
     var delay = Number(intervalMs) || 5000;
     var stopped = false;
@@ -128,6 +140,8 @@
     var retryCount = 0;
     var reportedError = false;
 
+
+    // Runs the poll operation.
     function poll() {
       if (stopped) return;
       if (document.hidden) {

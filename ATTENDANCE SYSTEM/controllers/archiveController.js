@@ -1,7 +1,4 @@
-/**
- * server/controllers/archiveController.js
- * Administrator-only Archive, Restore, and Permanent Delete controller.
- */
+// Controller module: handles requests, validates input, and sends responses for this feature.
 const { supabase } = require('../backend/config/supabase');
 const supabaseService = require('../backend/services/supabaseService');
 const { toTitleCase } = require('../backend/utils/text');
@@ -11,6 +8,10 @@ const {
   mapArchiveSchemaError,
 } = require('../backend/utils/archiveHelpers');
 
+
+
+
+// Runs the parse section subject composite id operation.
 function parseSectionSubjectCompositeId(rawId) {
   const str = String(rawId || '');
   const sepIndex = str.indexOf('::');
@@ -21,11 +22,18 @@ function parseSectionSubjectCompositeId(rawId) {
   return { sectionId, subjectKey };
 }
 
+
+
+// Runs the get actor label operation.
 function getActorLabel(req) {
   if (!req || !req.user) return 'System Administrator';
   return req.user.full_name || req.user.username || req.user.email || 'System Administrator';
 }
 
+
+
+
+// Runs the get db client operation.
 function getDbClient() {
   return typeof supabaseService.getAdminClient === 'function'
     ? supabaseService.getAdminClient()
@@ -33,11 +41,13 @@ function getDbClient() {
 }
 
 const archiveController = {
+
   async list(req, res, next) {
     try {
       const db = getDbClient();
       const typeFilter = String(req.query.type || 'All').trim();
       const searchQ = String(req.query.q || '').trim().toLowerCase();
+
 
       const [
         studentsRes,
@@ -89,7 +99,8 @@ const archiveController = {
 
       const items = [];
 
-      // 1. Students (from archived_students)
+
+
       (studentsRes.data || []).forEach((stu) => {
         const sec = stu.section_id ? sectionById.get(String(stu.section_id)) : null;
         const secLabel = sec ? `${toTitleCase(sec.name)}${sec.grade_level ? ` (${toTitleCase(sec.grade_level)})` : ''}` : 'Unassigned';
@@ -105,7 +116,7 @@ const archiveController = {
         });
       });
 
-      // 2. Teachers (from archived_users)
+
       (usersRes.data || []).forEach((user) => {
         if (String(user.role || '').toLowerCase() === 'administrator') return;
         items.push({
@@ -120,7 +131,7 @@ const archiveController = {
         });
       });
 
-      // 3. Classes (from archived_sections)
+
       (sectionsRes.data || []).forEach((sec) => {
         const subText = sec.subject_name ? ` — ${toTitleCase(sec.subject_name)}` : '';
         items.push({
@@ -135,7 +146,7 @@ const archiveController = {
         });
       });
 
-      // 4. Classes (Individual Subjects archived from an active section)
+
       (sectionSubjectsRes.data || []).forEach((link) => {
         if (archivedSectionIds.has(String(link.section_id))) return;
         const parentSec = sectionById.get(String(link.section_id));
@@ -157,7 +168,7 @@ const archiveController = {
         });
       });
 
-      // 5. Teacher-Section Assignments (standalone archived assignments whose parent section & teacher are active)
+
       (teacherSectionsRes.data || []).forEach((ts) => {
         if (archivedSectionIds.has(String(ts.section_id)) || archivedUserIds.has(String(ts.user_id))) return;
         const sec = sectionById.get(String(ts.section_id));
@@ -177,7 +188,7 @@ const archiveController = {
         });
       });
 
-      // 5. Devices
+
       (devicesRes.data || []).forEach((dev) => {
         items.push({
           id: `device:${dev.id}`,
@@ -219,6 +230,7 @@ const archiveController = {
     }
   },
 
+
   async restore(req, res, next) {
     try {
       const db = getDbClient();
@@ -230,6 +242,7 @@ const archiveController = {
 
       const restorePatch = buildRestorePatch();
       const actor = getActorLabel(req);
+
 
       if (entity === 'student') {
         const { data: archivedStu, error: archReadErr } = await db
@@ -293,6 +306,7 @@ const archiveController = {
 
         return res.json({ ok: true, message: 'Student restored successfully.' });
       }
+
 
       if (entity === 'teacher') {
         const { data: user, error: readErr } = await db
@@ -367,6 +381,7 @@ const archiveController = {
 
         return res.json({ ok: true, message: 'Teacher account restored successfully.' });
       }
+
 
       if (entity === 'section') {
         const { data: sec, error: readErr } = await db
@@ -448,6 +463,7 @@ const archiveController = {
         return res.json({ ok: true, message: 'Class restored successfully.' });
       }
 
+
       if (entity === 'teacher_section') {
         const { data: ts, error: readErr } = await db
           .from('archived_teacher_sections')
@@ -461,7 +477,8 @@ const archiveController = {
           return res.status(404).json({ error: 'Archived teacher assignment not found.' });
         }
 
-        const [{ data: activeSec }, { data: activeUser }] = await Promise.all([
+
+      const [{ data: activeSec }, { data: activeUser }] = await Promise.all([
           db.from('sections').select('id').eq('id', ts.section_id).maybeSingle(),
           db.from('users').select('id').eq('id', ts.user_id).maybeSingle(),
         ]);
@@ -511,6 +528,7 @@ const archiveController = {
         return res.json({ ok: true, message: 'Teacher-section assignment restored successfully.' });
       }
 
+
       if (entity === 'section_subject') {
         const parsed = parseSectionSubjectCompositeId(rawId);
         if (!parsed) return res.status(400).json({ error: 'Invalid archived class subject identifier.' });
@@ -559,6 +577,7 @@ const archiveController = {
         return res.json({ ok: true, message: 'Class subject restored successfully.' });
       }
 
+
       if (entity === 'device') {
         const { data: dev, error: readErr } = await db
           .from('devices')
@@ -594,6 +613,7 @@ const archiveController = {
     }
   },
 
+
   async permanentDelete(req, res, next) {
     try {
       const db = getDbClient();
@@ -604,6 +624,7 @@ const archiveController = {
       }
 
       const actor = getActorLabel(req);
+
 
       if (entity === 'student') {
         const { data: archivedStu, error: archErr } = await db
@@ -634,6 +655,7 @@ const archiveController = {
 
         return res.json({ ok: true, message: 'Student permanently deleted.' });
       }
+
 
       if (entity === 'teacher') {
         const { data: user, error: readErr } = await db
@@ -677,6 +699,7 @@ const archiveController = {
         return res.json({ ok: true, message: 'Teacher account permanently deleted.' });
       }
 
+
       if (entity === 'section') {
         const { data: sec, error: readErr } = await db
           .from('archived_sections')
@@ -714,6 +737,7 @@ const archiveController = {
         return res.json({ ok: true, message: 'Class permanently deleted.' });
       }
 
+
       if (entity === 'teacher_section') {
         const { data: ts, error: readErr } = await db
           .from('archived_teacher_sections')
@@ -744,6 +768,7 @@ const archiveController = {
 
         return res.json({ ok: true, message: 'Teacher-section assignment permanently deleted.' });
       }
+
 
       if (entity === 'section_subject') {
         const parsed = parseSectionSubjectCompositeId(rawId);
@@ -786,6 +811,7 @@ const archiveController = {
 
         return res.json({ ok: true, message: 'Class subject permanently deleted.' });
       }
+
 
       if (entity === 'device') {
         const { data: dev, error: readErr } = await db

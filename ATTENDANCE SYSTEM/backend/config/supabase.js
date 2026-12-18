@@ -1,7 +1,4 @@
- /**
- * server/config/supabase.js
- * Supabase client initialization for server-side operations in Node.js.
- */
+// Configuration: creates and shares the external service connection settings.
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../../../.env') });
 const { createClient } = require('@supabase/supabase-js');
@@ -10,6 +7,10 @@ const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_KEY;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
+
+
+
+// Runs the decode jwt payload operation.
 function decodeJwtPayload(token) {
   if (typeof token !== 'string') return null;
   const parts = token.split('.');
@@ -21,6 +22,10 @@ function decodeJwtPayload(token) {
   }
 }
 
+
+
+
+// Runs the is privileged supabase key operation.
 function isPrivilegedSupabaseKey(key, serviceRoleKey = SUPABASE_SERVICE_ROLE_KEY) {
   const value = String(key || '').trim();
   if (!value) return false;
@@ -38,6 +43,7 @@ if (isPrivilegedSupabaseKey(SUPABASE_KEY)) {
   throw new Error('[Supabase Config Error] SUPABASE_KEY must be a public/publishable key, not a secret or service-role key.');
 }
 
+
 if (process.env.NODE_ENV === 'production') {
   let parsedUrl;
   try {
@@ -53,7 +59,7 @@ if (process.env.NODE_ENV === 'production') {
   }
 }
 
-// Server-side client uses service role key when configured so backend routes work with RLS enabled
+
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY || SUPABASE_KEY, {
   auth: {
     persistSession: false,
@@ -61,10 +67,10 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY || SUPABAS
   },
 });
 
-/**
- * Helper to get a Supabase client authenticated on behalf of a specific user token.
- * This preserves Supabase Row Level Security (RLS) policies seamlessly.
- */
+
+
+
+// Runs the get authenticated client operation.
 function getAuthenticatedClient(accessToken) {
   if (!accessToken) return supabase;
   return createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -80,6 +86,10 @@ function getAuthenticatedClient(accessToken) {
   });
 }
 
+
+
+
+// Runs the create auth client operation.
 function createAuthClient() {
   return createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: {

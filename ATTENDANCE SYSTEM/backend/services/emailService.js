@@ -1,3 +1,4 @@
+// Service module: contains reusable business logic and data operations for the attendance system.
 'use strict';
 
 const nodemailer = require('nodemailer');
@@ -35,11 +36,17 @@ class EmailDeliveryError extends Error {
   }
 }
 
+
+
+// Runs the is usable smtp password operation.
 function isUsableSmtpPassword(value) {
   const password = String(value || '').trim();
   return Boolean(password) && !PLACEHOLDER_VALUES.has(password.toLowerCase());
 }
 
+
+
+// Runs the normalize configured provider operation.
 function normalizeConfiguredProvider(env = process.env) {
   const configured = String(env.EMAIL_PROVIDER || 'auto').trim().toLowerCase();
   if (!['relay', 'smtp', 'auto'].includes(configured)) {
@@ -51,12 +58,18 @@ function normalizeConfiguredProvider(env = process.env) {
   return configured;
 }
 
+
+
+// Runs the resolve email provider operation.
 function resolveEmailProvider(env = process.env) {
   const configured = normalizeConfiguredProvider(env);
   if (configured !== 'auto') return configured;
   return isUsableSmtpPassword(env.SMTP_PASS) ? 'smtp' : 'relay';
 }
 
+
+
+// Runs the get missing email configuration operation.
 function getMissingEmailConfiguration(provider, env = process.env) {
   if (provider === 'relay') {
     return ['GMAIL_RELAY_URL', 'GMAIL_RELAY_SECRET'].filter((key) =>
@@ -72,6 +85,9 @@ function getMissingEmailConfiguration(provider, env = process.env) {
   return ['EMAIL_PROVIDER'];
 }
 
+
+
+// Runs the is network error operation.
 function isNetworkError(error) {
   if (!error) return false;
   if (error.name === 'AbortError' || error.name === 'TimeoutError') return true;
@@ -79,6 +95,9 @@ function isNetworkError(error) {
   return SMTP_NETWORK_CODES.has(code);
 }
 
+
+
+// Runs the assert message operation.
 function assertMessage(message) {
   if (!message || typeof message !== 'object') {
     throw new EmailDeliveryError('EMAIL_INVALID_MESSAGE', 'Email message is invalid.');
@@ -96,6 +115,9 @@ function assertMessage(message) {
   return { to, subject, text, ...(html ? { html } : {}) };
 }
 
+
+
+// Runs the get smtp configuration operation.
 function getSmtpConfiguration(env = process.env) {
   const missing = getMissingEmailConfiguration('smtp', env);
   if (missing.length) {
@@ -145,6 +167,9 @@ function getSmtpConfiguration(env = process.env) {
   };
 }
 
+
+
+// Runs the get relay configuration operation.
 function getRelayConfiguration(env = process.env) {
   const missing = getMissingEmailConfiguration('relay', env);
   if (missing.length) {
@@ -181,6 +206,9 @@ function getRelayConfiguration(env = process.env) {
   };
 }
 
+
+
+// Runs the send with smtp operation.
 async function sendWithSmtp(message, env = process.env) {
   let config;
   try {
@@ -219,6 +247,9 @@ async function sendWithSmtp(message, env = process.env) {
   }
 }
 
+
+
+// Runs the relay request operation.
 async function relayRequest(message, config, attempt) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), RELAY_TIMEOUT_MS);
@@ -350,11 +381,17 @@ async function relayRequest(message, config, attempt) {
   }
 }
 
+
+
+// Runs the send with relay operation.
 async function sendWithRelay(message, env = process.env) {
   const config = getRelayConfiguration(env);
   await relayRequest(message, config, 0);
 }
 
+
+
+// Runs the send email operation.
 async function sendEmail(rawMessage, env = process.env) {
   const message = assertMessage(rawMessage);
   const configuredProvider = normalizeConfiguredProvider(env);

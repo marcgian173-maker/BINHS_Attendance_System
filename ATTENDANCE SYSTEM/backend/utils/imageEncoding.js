@@ -1,12 +1,13 @@
+// Utility module: provides shared helper functions used across the backend.
 'use strict';
 
 const MIN_JPEG_BYTES = 500;
-const DEFAULT_MAX_JPEG_BYTES = 500 * 1024; // 500 KB, matching Express raw JPEG limit
+const DEFAULT_MAX_JPEG_BYTES = 500 * 1024;
 
-/**
- * Checks whether a Buffer has valid JPEG Start-Of-Image (FF D8) and minimum length.
- * Optionally requires End-Of-Image (FF D9) when strictEoi is enabled.
- */
+
+
+
+// Runs the is valid jpeg buffer operation.
 function isValidJpegBuffer(buf, options = {}) {
   const minBytes = options.minBytes !== undefined ? options.minBytes : MIN_JPEG_BYTES;
   const maxBytes = options.maxBytes !== undefined ? options.maxBytes : DEFAULT_MAX_JPEG_BYTES;
@@ -19,10 +20,10 @@ function isValidJpegBuffer(buf, options = {}) {
   return true;
 }
 
-/**
- * Losslessly encodes a validated JPEG Buffer into a Base64 string (or data URL).
- * Does not re-compress, resize, or alter image bytes.
- */
+
+
+
+// Runs the encode jpeg to base64 operation.
 function encodeJpegToBase64(jpegBuffer, options = {}) {
   const maxBytes = options.maxBytes !== undefined ? options.maxBytes : DEFAULT_MAX_JPEG_BYTES;
   const minBytes = options.minBytes !== undefined ? options.minBytes : MIN_JPEG_BYTES;
@@ -50,10 +51,10 @@ function encodeJpegToBase64(jpegBuffer, options = {}) {
   return base64;
 }
 
-/**
- * Decodes a Base64 string or `data:image/jpeg;base64,...` data URL back into
- * the exact original binary JPEG Buffer, validating format and size limits.
- */
+
+
+
+// Runs the decode base64 to jpeg operation.
 function decodeBase64ToJpeg(input, options = {}) {
   const maxBytes = options.maxBytes !== undefined ? options.maxBytes : DEFAULT_MAX_JPEG_BYTES;
   const minBytes = options.minBytes !== undefined ? options.minBytes : MIN_JPEG_BYTES;
@@ -80,7 +81,7 @@ function decodeBase64ToJpeg(input, options = {}) {
     throw err;
   }
 
-  // Strip optional whitespace/newlines inside Base64 without altering valid characters
+
   const normalized = rawBase64.replace(/\s+/g, '');
   if (!normalized || normalized.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(normalized)) {
     const err = new Error('Invalid Base64 image encoding.');
@@ -88,7 +89,7 @@ function decodeBase64ToJpeg(input, options = {}) {
     throw err;
   }
 
-  // Estimate decoded byte length before allocating buffer
+
   const padding = normalized.endsWith('==') ? 2 : normalized.endsWith('=') ? 1 : 0;
   const estimatedBytes = (normalized.length * 3) / 4 - padding;
   if (estimatedBytes > maxBytes) {
@@ -107,9 +108,10 @@ function decodeBase64ToJpeg(input, options = {}) {
   return decoded;
 }
 
-/**
- * Normalizes either a raw JPEG Buffer or a Base64/data-URL string into a validated JPEG Buffer.
- */
+
+
+
+// Runs the resolve jpeg buffer operation.
 function resolveJpegBuffer(imageInput, options = {}) {
   if (Buffer.isBuffer(imageInput)) {
     if (imageInput.length > (options.maxBytes ?? DEFAULT_MAX_JPEG_BYTES)) {

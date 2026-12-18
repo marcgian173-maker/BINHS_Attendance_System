@@ -1,12 +1,12 @@
-/**
- * server/middleware/auth.js
- * Cryptographic Authentication & Role-Based Access Control (RBAC) middleware.
- * Uses HMAC-SHA256 tokens and Supabase JWT verification.
- */
+// Middleware: checks requests before they reach the protected application logic.
 const crypto = require('crypto');
 const { supabase } = require('../config/supabase');
 const authStateService = require('../services/authStateService');
 
+
+
+
+// Runs the resolve jwt secret operation.
 function resolveJwtSecret() {
   const configured = String(process.env.JWT_SECRET || '').trim();
   if (configured) {
@@ -23,6 +23,10 @@ function resolveJwtSecret() {
 
 const JWT_SECRET = resolveJwtSecret();
 
+
+
+
+// Runs the normalize role operation.
 function normalizeRole(role) {
   const value = String(role || '').trim().toLowerCase();
   if (value === 'administrator' || value === 'admin') return 'Administrator';
@@ -30,15 +34,20 @@ function normalizeRole(role) {
   return null;
 }
 
+
+
+
+// Runs the revoke session token operation.
 async function revokeSessionToken(token) {
   if (typeof token === 'string' && token) {
     await authStateService.revokeSessionToken(token);
   }
 }
 
-/**
- * Creates a cryptographically signed HMAC-SHA256 session token.
- */
+
+
+
+// Runs the sign session token operation.
 function signSessionToken(payload, expiresInMs = 24 * 60 * 60 * 1000) {
   const issuedAt = Date.now();
   const tokenData = {
@@ -52,9 +61,10 @@ function signSessionToken(payload, expiresInMs = 24 * 60 * 60 * 1000) {
   return `${encodedData}.${signature}`;
 }
 
-/**
- * Verifies a signed HMAC-SHA256 session token with timing-safe comparison.
- */
+
+
+
+// Runs the verify session token operation.
 function verifySessionToken(token) {
   if (!token || typeof token !== 'string') return null;
   const parts = token.split('.');
@@ -72,10 +82,10 @@ function verifySessionToken(token) {
 
     const payload = JSON.parse(Buffer.from(encodedData, 'base64url').toString('utf8'));
     if (payload.purpose === 'camera_stream') {
-      return null; // Stream capability tokens cannot be used as general session tokens
+      return null;
     }
     if (payload.exp && Date.now() >= payload.exp) {
-      return null; // Expired token
+      return null;
     }
     return payload;
   } catch (err) {
@@ -83,6 +93,9 @@ function verifySessionToken(token) {
   }
 }
 
+
+
+// Runs the get supabase session id operation.
 function getSupabaseSessionId(token) {
   try {
     const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
@@ -94,9 +107,10 @@ function getSupabaseSessionId(token) {
   }
 }
 
-/**
- * Creates a short-lived, stream-scoped capability token for MJPEG/frame viewing.
- */
+
+
+
+// Runs the sign stream token operation.
 function signStreamToken({ user_id, role, deviceId }, expiresInMs = 60 * 1000) {
   const tokenData = {
     purpose: 'camera_stream',
@@ -111,9 +125,10 @@ function signStreamToken({ user_id, role, deviceId }, expiresInMs = 60 * 1000) {
   return `${encodedData}.${signature}`;
 }
 
-/**
- * Verifies a short-lived camera stream capability token.
- */
+
+
+
+// Runs the verify stream token operation.
 function verifyStreamToken(token, expectedDeviceId = null) {
   if (!token || typeof token !== 'string') return null;
   const parts = token.split('.');
@@ -149,11 +164,10 @@ function verifyStreamToken(token, expectedDeviceId = null) {
   }
 }
 
-/**
- * Extracts authentication token from request headers.
- * Supports Authorization Bearer, X-Session-Token, and X-Access-Token.
- * Query-string bearer tokens are intentionally rejected.
- */
+
+
+
+// Runs the extract token operation.
 function extractToken(req) {
   const headers = req.headers || {};
   const authHeader = headers.authorization || headers.Authorization;
@@ -167,6 +181,9 @@ function extractToken(req) {
   return headers['x-session-token'] || headers['x-access-token'] || null;
 }
 
+
+
+// Runs the get jwt issued at ms operation.
 function getJwtIssuedAtMs(token) {
   try {
     const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
@@ -179,10 +196,10 @@ function getJwtIssuedAtMs(token) {
   }
 }
 
-/**
- * Validates request authentication.
- * Handles HMAC signed tokens, Supabase JWT tokens, and legacy tokens.
- */
+
+
+
+// Runs the authenticate token operation.
 async function authenticateToken(req, res, next) {
   req.authFailureCode = null;
   const token = extractToken(req);
@@ -198,7 +215,7 @@ async function authenticateToken(req, res, next) {
       return next();
     }
 
-    // 1. Check if token is our HMAC signed session token (encoded.signature)
+
     const localPayload = verifySessionToken(token);
     if (localPayload) {
       const role = normalizeRole(localPayload.role);
@@ -242,7 +259,7 @@ async function authenticateToken(req, res, next) {
       return next();
     }
 
-    // 2. Check if token is a 3-part Supabase JWT (header.payload.signature)
+
     if (token.split('.').length === 3) {
       const { data, error } = await supabase.auth.getUser(token);
       if (!error && data && data.user && data.user.email) {
@@ -308,6 +325,10 @@ async function authenticateToken(req, res, next) {
   }
 }
 
+
+
+
+// Runs the reject unauthorized operation.
 function rejectUnauthorized(req, res, message) {
   if (req.authFailureCode === 'SESSION_TIMEOUT') {
     return res.status(401).json({
@@ -330,9 +351,10 @@ function rejectUnauthorized(req, res, message) {
   return res.status(401).json({ error: message });
 }
 
-/**
- * Strict authentication guard: rejects unauthenticated requests with 401
- */
+
+
+
+// Runs the require auth operation.
 function requireAuth(req, res, next) {
   if (!req.user) {
     return rejectUnauthorized(req, res, 'Unauthorized: Authentication required.');
@@ -340,9 +362,10 @@ function requireAuth(req, res, next) {
   next();
 }
 
-/**
- * Strict role guard: requires Administrator role
- */
+
+
+
+// Runs the require admin operation.
 function requireAdmin(req, res, next) {
   if (!req.user) {
     return rejectUnauthorized(req, res, 'Unauthorized.');
@@ -356,9 +379,10 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-/**
- * Strict role guard: requires Teacher or Administrator role
- */
+
+
+
+// Runs the require teacher operation.
 function requireTeacher(req, res, next) {
   if (!req.user) {
     return rejectUnauthorized(req, res, 'Unauthorized: Authentication required.');
@@ -369,6 +393,10 @@ function requireTeacher(req, res, next) {
   next();
 }
 
+
+
+
+// Runs the require teacher only operation.
 function requireTeacherOnly(req, res, next) {
   if (!req.user) {
     return rejectUnauthorized(req, res, 'Unauthorized: Authentication required.');

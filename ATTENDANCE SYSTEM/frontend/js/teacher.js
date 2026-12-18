@@ -1,7 +1,8 @@
+// Browser module: handles teacher page behavior and communicates with backend APIs.
 (function () {
   'use strict';
 
-  /* ---- DOM & String Helpers ---- */
+
   var $ = function (s) { return document.querySelector(s); };
   var e = function (s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -12,16 +13,15 @@
   var dstr = function (d) { return PHT.getPhilippineDate(d); };
   var TODAY = PHT.getPhilippineDate();
 
-  /* ---- School Year Helper (Real-time Dynamic Academic Year) ---- */
+
   var getCurrentSchoolYear = function (d) {
     var date = PHT.getPhilippineDate(d || new Date()).split('-');
     var year = parseInt(date[0], 10);
-    var month = parseInt(date[1], 10) - 1; // 0 = Jan, 4 = May, 5 = June
-    // DepEd academic calendar begins in June (month index 5); May and earlier belongs to previous SY
+    var month = parseInt(date[1], 10) - 1;
     return (month >= 5) ? (year + '-' + (year + 1)) : ((year - 1) + '-' + year);
   };
 
-  /* ---- Time Formatting Helpers (12-Hour Format) ---- */
+
   var formatTime12 = function (timeStr) {
     if (!timeStr || typeof timeStr !== 'string') return timeStr || '';
     var s = timeStr.trim();
@@ -61,6 +61,9 @@
     return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3] || 0);
   };
 
+
+
+  // Runs the validate manual attendance time operation.
   function validateManualAttendanceTime(assignment, attDate, rawTimeIn, status) {
     if (!assignment) return null;
     var subjectLabel = assignment.subject_name ? '"' + assignment.subject_name + '"' : 'this class';
@@ -89,12 +92,14 @@
     return null;
   }
 
-  /* ---- Auth Guard & Session ---- */
+
   var AUTH = null;
   try {
     AUTH = JSON.parse(localStorage.getItem('att_user'));
   } catch (err) { }
 
+
+  // Runs the normalize role operation.
   function normalizeRole(role) {
     var value = String(role || '').trim().toLowerCase();
     return value === 'teacher' ? 'Teacher' : null;
@@ -105,6 +110,8 @@
     return;
   }
 
+
+  // Runs the verify teacher session operation.
   function verifyTeacherSession() {
     var token = AUTH && AUTH.token;
     if (typeof token !== 'string' || !token) {
@@ -135,7 +142,6 @@
     });
   }
 
-  // Update header display
   var whoNameEl = $('#who_name');
   if (whoNameEl) {
     whoNameEl.textContent = AUTH.full_name || 'Teacher';
@@ -147,6 +153,9 @@
     }).join('').slice(0, 2).toUpperCase();
   }
 
+
+
+  // Runs the update teacher profile dropdown operation.
   function updateTeacherProfileDropdown() {
     var assignments = Array.isArray(AUTH.assignments) ? AUTH.assignments : [];
     var gradeLevels = [];
@@ -187,12 +196,16 @@
     if (classEl) classEl.textContent = assignedClasses.join(', ') || 'No class assigned';
   }
 
+
+  // Runs the initialize profile dropdown operation.
   function initializeProfileDropdown() {
     var profileWrap = $('#profile-menu-wrap');
     var trigger = $('#profile-menu-toggle');
     var dropdown = $('#profile-dropdown');
     if (!profileWrap || !trigger || !dropdown) return;
 
+
+    // Runs the close profile dropdown operation.
     function closeProfileDropdown(restoreFocus) {
       dropdown.hidden = true;
       trigger.setAttribute('aria-expanded', 'false');
@@ -217,15 +230,17 @@
   updateTeacherProfileDropdown();
   initializeProfileDropdown();
 
-  /* ---- Interactive Calendar & Date Formatting ---- */
+
   var SELECTED_DATE = TODAY;
   var calViewYear = parseInt(TODAY.slice(0, 4), 10);
-  var calViewMonth = parseInt(TODAY.slice(5, 7), 10) - 1; // 0-based
+  var calViewMonth = parseInt(TODAY.slice(5, 7), 10) - 1;
   var MONTH_NAMES = [
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'
   ];
 
+
+  // Runs the format date long operation.
   function formatDateLong(dateStr) {
     if (!dateStr) return '';
     return PHT.formatDatePHT(dateStr, {
@@ -236,6 +251,8 @@
     });
   }
 
+
+  // Runs the format date short operation.
   function formatDateShort(dateStr) {
     if (!dateStr) return '';
     return PHT.formatDatePHT(dateStr, {
@@ -245,6 +262,8 @@
     });
   }
 
+
+  // Runs the update top date display operation.
   function updateTopDateDisplay(dateStr) {
     var dt0El = $('#dt0');
     if (!dt0El) return;
@@ -261,9 +280,13 @@
     }
   }
 
+
+  // Runs the start portal pht clock operation.
   function startPortalPhtClock() {
     var clock = $('#portal-pht-clock');
     if (!clock) return;
+
+    // Runs the tick operation.
     function tick() {
       var now = new Date();
       clock.textContent = PHT.formatPHT(now, { hour: 'numeric', minute: '2-digit', second: '2-digit' });
@@ -285,6 +308,8 @@
     window.setInterval(tick, 1000);
   }
 
+
+  // Runs the render calendar popover operation.
   function renderCalendarPopover() {
     var pop = $('#calendar-popover');
     if (!pop) return;
@@ -418,6 +443,8 @@
     });
   }
 
+
+  // Runs the open calendar popover operation.
   function openCalendarPopover() {
     var trigger = $('#calendar-trigger');
     var pop = $('#calendar-popover');
@@ -433,6 +460,8 @@
     trigger.setAttribute('aria-expanded', 'true');
   }
 
+
+  // Runs the close calendar popover operation.
   function closeCalendarPopover() {
     var trigger = $('#calendar-trigger');
     var pop = $('#calendar-popover');
@@ -442,6 +471,8 @@
     trigger.setAttribute('aria-expanded', 'false');
   }
 
+
+  // Runs the toggle calendar popover operation.
   function toggleCalendarPopover() {
     var pop = $('#calendar-popover');
     if (!pop) return;
@@ -452,7 +483,6 @@
     }
   }
 
-  // Attach trigger listener
   var calTrigger = $('#calendar-trigger');
   if (calTrigger) {
     calTrigger.addEventListener('click', function (ev) {
@@ -461,7 +491,6 @@
     });
   }
 
-  // Click outside to dismiss calendar popover
   document.addEventListener('click', function (ev) {
     var pop = $('#calendar-popover');
     var trigger = $('#calendar-trigger');
@@ -475,7 +504,6 @@
     if (ev.key === 'Escape') closeCalendarPopover();
   });
 
-  // Initialize display with today's date
   updateTopDateDisplay(SELECTED_DATE);
   startPortalPhtClock();
 
@@ -488,7 +516,7 @@
       : 'No subject assignments');
   }
 
-  // Logout link handler
+
   var outLink = $('.out');
   if (outLink) {
     outLink.addEventListener('click', function (ev) {
@@ -519,7 +547,9 @@
     });
   }
 
-  /* ---- API Client ---- */
+
+
+  // Runs the api operation.
   function api(path, opts) {
     if (window.supabaseApiRouter) {
       return window.supabaseApiRouter(path, opts);
@@ -549,6 +579,8 @@
     });
   }
 
+
+  // Runs the api json operation.
   function apiJSON(path, opts) {
     if (window.supabaseApiRouter) {
       return window.supabaseApiRouter(path, opts);
@@ -563,6 +595,8 @@
     });
   }
 
+
+  // Runs the api post operation.
   function apiPost(path, body) {
     return apiJSON(path, {
       method: 'POST',
@@ -571,6 +605,8 @@
     });
   }
 
+
+  // Runs the api put operation.
   function apiPut(path, body) {
     return apiJSON(path, {
       method: 'PUT',
@@ -579,6 +615,8 @@
     });
   }
 
+
+  // Runs the api patch operation.
   function apiPatch(path, body) {
     return apiJSON(path, {
       method: 'PATCH',
@@ -587,7 +625,7 @@
     });
   }
 
-  /* ---- UI Constants & Badges ---- */
+
   var NAV = [
     ['dash', 'Dashboard'],
     ['stu', 'My Students'],
@@ -629,6 +667,8 @@
     return '<button class="sb" data-a="' + a + '" data-id="' + id + '">' + t + '</button>';
   };
 
+
+  // Runs the tbl operation.
   function tbl(headers, rows) {
     return (
       '<div class="tw"><table><thead><tr>' +
@@ -649,6 +689,8 @@
     );
   }
 
+
+  // Runs the sel operation.
   function sel(k, label, options, val) {
     return (
       '<select data-f="' + k + '" aria-label="' + label + '">' +
@@ -663,6 +705,8 @@
     );
   }
 
+
+  // Runs the inp operation.
   function inp(k, ph, type, val) {
     return (
       '<input data-f="' + k + '" type="' + (type || 'search') + '" placeholder="' + ph +
@@ -670,6 +714,8 @@
     );
   }
 
+
+  // Runs the stat operation.
   function stat(l, v, c, note) {
     var paths = {
       ok: '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/>',
@@ -686,6 +732,9 @@
     );
   }
 
+
+
+  // Runs the validate student id operation.
   function validateStudentId(studentId) {
     var sid = String(studentId || '').trim();
     if (!sid) {
@@ -700,6 +749,8 @@
     return null;
   }
 
+
+  // Runs the sanitize student error operation.
   function sanitizeStudentError(err) {
     var msg = (err && err.message) ? String(err.message) : String(err || '');
     if (
@@ -714,6 +765,8 @@
     return msg || 'Operation failed.';
   }
 
+
+  // Runs the student has fingerprint operation.
   function studentHasFingerprint(student) {
     return Boolean(student && (
       student.fingerprint_id ||
@@ -722,6 +775,8 @@
     ));
   }
 
+
+  // Runs the validate student name operation.
   function validateStudentName(name) {
     var n = String(name || '').trim().replace(/\s+/g, ' ');
     if (!n) {
@@ -785,7 +840,10 @@
     return { formatted: formatted };
   }
 
+
   var LAST_TABLE = [];
+
+  // Runs the toast operation.
   function toast(msg, ms) {
     var t = $('#toast');
     if (!t) return;
@@ -803,6 +861,8 @@
     }, ms || 3000);
   }
 
+
+  // Runs the copy last table operation.
   function copyLastTable() {
     if (!LAST_TABLE.length) {
       toast('No data to copy.');
@@ -821,6 +881,8 @@
       });
   }
 
+
+  // Runs the record attendance report activity operation.
   function recordAttendanceReportActivity(action) {
     if (typeof window.logAttendanceReportActivity !== 'function') {
       console.warn('[Activity Log] Attendance report logging is unavailable.');
@@ -831,7 +893,7 @@
     });
   }
 
-  /* ---- Application State ---- */
+
   var V = 'dash';
   var F = {};
   var MY_STUDENTS = [];
@@ -839,6 +901,8 @@
   var LIVE_TIMER = null;
   var DASH_REQUEST = 0;
 
+
+  // Runs the load my students operation.
   function loadMyStudents() {
     return apiJSON('students.php').then(function (rows) {
       MY_STUDENTS = rows || [];
@@ -849,6 +913,8 @@
     });
   }
 
+
+  // Runs the refresh teacher profile operation.
   function refreshTeacherProfile() {
     return apiJSON('auth.php?action=me').then(function (res) {
       if (res) {
@@ -872,20 +938,24 @@
     });
   }
 
+
+  // Runs the get teacher assignment operation.
   function getTeacherAssignment(assignmentId) {
     return (AUTH.assignments || []).filter(function (assignment) {
       return String(assignment.id) === String(assignmentId);
     })[0] || null;
   }
 
-  /* ---- Views ---- */
 
-  /* 1. Teacher Dashboard View (FR-30, FR-31, FR-39) */
+
+
   var CURRENT_DASH_DATE = null;
   var TEACHER_GENDER_CHART = null;
   var UNSCANNED_PAGE = 1;
   var UNSCANNED_PAGE_SIZE = 3;
 
+
+  // Runs the render dash operation.
   function renderDash(targetDate, isSilent) {
     targetDate = targetDate || SELECTED_DATE || TODAY;
     if (targetDate !== CURRENT_DASH_DATE) {
@@ -919,7 +989,7 @@
       var dateLong = formatDateLong(targetDate);
       var dateShort = formatDateShort(targetDate);
 
-      // Roll call status cards
+
       var roll = d.roll || [];
       var tiles = roll.length
         ? roll.map(function (st) {
@@ -946,7 +1016,7 @@
         return '<span style="--c:var(--' + k[1] + ')">' + k[0] + '</span>';
       }).join('');
 
-      // 7-day attendance rate chart based on database records
+
       var chart = d.attendance_chart || [];
       var barItems = chart.map(function (day, i) {
         var pc = typeof day.rate === 'number'
@@ -1004,7 +1074,7 @@
         ? 'Actual attendance records across 7 days ending today.'
         : ('Actual attendance records across 7 days ending ' + dateShort + '.');
 
-      // Live attendance list
+
       var rec = d.recent_attendance || [];
       var rc = '';
       if (rec.length) {
@@ -1033,7 +1103,7 @@
         ? 'Real-time feed connected to ESP32 cameras and fingerprint sensors.'
         : (isHistorical ? ('Verified attendance records for ' + dateLong + '.') : 'Upcoming school day.');
 
-      // Biometric progress
+
       var fa = d.face_registered || 0;
       var fp = d.fp_registered || 0;
       var assignments = Array.isArray(d.assignments) ? d.assignments : [];
@@ -1053,7 +1123,7 @@
         );
       };
 
-      // Unscanned students (schedule-aware for targetDate with automatic time-based transition)
+
       var toTimeSecs = function (timeStr) {
         if (!timeStr) return null;
         var s = String(timeStr).trim();
@@ -1474,7 +1544,7 @@
         area.addEventListener('mouseleave', hideTip);
       };
 
-      // Seamless in-place update if dashboard is already rendered for this date
+
       if (currentGridEl && chartCardEl && scansCardEl && bioCardEl && currentGridEl.getAttribute('data-date') === targetDate) {
         currentGridEl.innerHTML = statsHtml;
         chartCardEl.innerHTML = chartCardHtml;
@@ -1555,10 +1625,12 @@
     });
   }
 
-  /* 2. My Students View (FR-06, FR-08, FR-09, FR-40) */
+
   var STU_PAGE = 1;
   var STU_PAGE_SIZE = 10;
 
+
+  // Runs the render stu operation.
   function renderStu() {
     STU_PAGE = 1;
     var viewEl = $('#view');
@@ -1573,6 +1645,8 @@
     fetchStudentsTable();
   }
 
+
+  // Runs the render stu pagination operation.
   function renderStuPagination(currentPage, totalPages, total, startEntry, endEntry) {
     if (total === 0) {
       return (
@@ -1635,6 +1709,8 @@
     );
   }
 
+
+  // Runs the fetch students table operation.
   function fetchStudentsTable() {
     var tbEl = $('#tb');
     if (!tbEl) return;
@@ -1692,10 +1768,12 @@
     });
   }
 
-  /* 3. Biometric Registration View (FR-10, FR-11, FR-16, FR-17, FR-40) */
+
   var BIO_PAGE = 1;
   var BIO_PAGE_SIZE = 10;
 
+
+  // Runs the render bio pagination operation.
   function renderBioPagination(currentPage, totalPages, total, startEntry, endEntry) {
     if (total === 0) {
       return (
@@ -1758,6 +1836,8 @@
     );
   }
 
+
+  // Runs the render bio operation.
   function renderBio() {
     var viewEl = $('#view');
     BIO_PAGE = 1;
@@ -1802,6 +1882,8 @@
     }
   }
 
+
+  // Runs the fetch bio table operation.
   function fetchBioTable() {
     var tbEl = $('#tb');
     if (!tbEl) return;
@@ -1880,10 +1962,12 @@
       renderBioPagination(BIO_PAGE, totalPages, total, startEntry, endEntry);
   }
 
-  /* 4. Attendance View (FR-27, FR-31, FR-32, FR-33, FR-41) */
+
   var ATT_PAGE = 1;
   var ATT_PAGE_SIZE = 5;
 
+
+  // Runs the render att operation.
   function renderAtt() {
     ATT_PAGE = 1;
     var viewEl = $('#view');
@@ -1911,11 +1995,15 @@
     fetchAttendanceTable();
   }
 
+
+  // Runs the student initials operation.
   function studentInitials(name) {
     var parts = String(name || 'S').replace(/[^A-Za-z0-9\s]/g, '').trim().split(/\s+/).filter(Boolean);
     return parts.map(function (p) { return p.charAt(0); }).join('').slice(0, 2).toUpperCase() || 'ST';
   }
 
+
+  // Runs the resolve student photo url operation.
   function resolveStudentPhotoUrl(record) {
     if (record && (record.face_image_url || record.photo_url)) {
       return record.face_image_url || record.photo_url;
@@ -1929,6 +2017,8 @@
     return found ? (found.face_image_url || found.photo_url || null) : null;
   }
 
+
+  // Runs the render avatar html operation.
   function renderAvatarHtml(photoUrl, fullName, clsName) {
     var cls = clsName || 'att-avatar';
     var initials = e(studentInitials(fullName));
@@ -1938,6 +2028,8 @@
     return '<img class="' + cls + '" src="' + e(photoUrl) + '" alt="' + e(fullName || 'Student') + '" onerror="this.outerHTML=\'<span class=&quot;' + cls + ' att-avatar-fallback&quot; aria-hidden=&quot;true&quot;>' + initials + '</span>\'">';
   }
 
+
+  // Runs the render att pagination operation.
   function renderAttPagination(currentPage, totalPages, total, startEntry, endEntry) {
     if (total === 0) {
       return (
@@ -2000,6 +2092,8 @@
     );
   }
 
+
+  // Runs the render att table operation.
   function renderAttTable(rows) {
     var tbEl = $('#tb');
     if (!tbEl) return;
@@ -2116,6 +2210,8 @@
 
   var LAST_ATT_JSON = '';
   var LAST_ATT_ROWS = [];
+
+  // Runs the fetch attendance table operation.
   function fetchAttendanceTable(isSilent) {
     var tbEl = $('#tb');
     if (!tbEl) return;
@@ -2131,7 +2227,7 @@
       rows = rows || [];
       var rowsHash = JSON.stringify(rows);
       if (isSilent && rowsHash === LAST_ATT_JSON) {
-        return; // Data has not changed, keep DOM intact
+        return;
       }
       LAST_ATT_JSON = rowsHash;
       LAST_ATT_ROWS = rows;
@@ -2161,7 +2257,9 @@
     });
   }
 
-  /* 5. Class Schedule View (FR-44) */
+
+
+  // Runs the render schedule form operation.
   function renderScheduleForm(sectionId) {
     var card = $('#schedule-card');
     if (!card) return;
@@ -2201,7 +2299,7 @@
       }).join('');
   }
 
-  /* ---- Dedicated Attendance Kiosk Interface ---- */
+
   var KIOSK_TIMER = null;
   var KIOSK_FINGERPRINT_STOP = null;
   var KIOSK_DEVICE_STATUS_STOP = null;
@@ -2304,10 +2402,14 @@
     }
   };
 
+
+  // Runs the format kiosk time operation.
   function formatKioskTime() {
     return PHT.formatPHT(new Date(), { hour: 'numeric', minute: '2-digit', second: '2-digit' });
   }
 
+
+  // Runs the format kiosk checkin time operation.
   function formatKioskCheckinTime(timeStr) {
     var rawTime = String(timeStr || '');
     if (/\b(?:AM|PM)\b/i.test(rawTime)) return rawTime;
@@ -2318,10 +2420,14 @@
     return formatted.replace(/\s+(AM|PM)$/i, ':' + match[2] + ' $1');
   }
 
+
+  // Runs the format kiosk date operation.
   function formatKioskDate() {
     return PHT.formatPHT(new Date(), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
   }
 
+
+  // Runs the update kiosk clock operation.
   function updateKioskClock() {
     var clockEl = $('#kiosk-digital-clock');
     if (clockEl) {
@@ -2333,6 +2439,8 @@
     }
   }
 
+
+  // Runs the set kiosk feedback operation.
   function setKioskFeedback(stateKey, titleOverride, descOverride, studentCheckin) {
     var state = KIOSK_FEEDBACK_STATES[stateKey] || KIOSK_FEEDBACK_STATES.standby;
     var card = $('#kiosk-feedback-card');
@@ -2385,6 +2493,8 @@
     }
   }
 
+
+  // Runs the set kiosk camera status operation.
   function setKioskCameraStatus(status, className) {
     var badge = $('#kiosk-camera-status');
     if (!badge) return;
@@ -2392,6 +2502,8 @@
     badge.textContent = status;
   }
 
+
+  // Runs the set fingerprint status operation.
   function setFingerprintStatus(status, className) {
     var badge = $('#kiosk-fp-status');
     if (!badge) return;
@@ -2399,6 +2511,8 @@
     badge.textContent = status;
   }
 
+
+  // Runs the update kiosk fullscreen button operation.
   function updateKioskFullscreenButton() {
     var button = $('#kiosk-toggle-fs');
     if (!button) return;
@@ -2413,6 +2527,8 @@
 
   document.addEventListener('fullscreenchange', updateKioskFullscreenButton);
 
+
+  // Runs the reset kiosk fingerprint feedback operation.
   function resetKioskFingerprintFeedback() {
     if (KIOSK_FEEDBACK_RESET_TIMER) {
       clearTimeout(KIOSK_FEEDBACK_RESET_TIMER);
@@ -2439,6 +2555,8 @@
     setKioskFeedback('standby');
   }
 
+
+  // Runs the update kiosk fingerprint connection status operation.
   function updateKioskFingerprintConnectionStatus(devices) {
     if (Array.isArray(devices)) KIOSK_DEVICE_STATUSES = devices;
     if (!Array.isArray(KIOSK_DEVICE_STATUSES)) {
@@ -2451,6 +2569,8 @@
     setFingerprintStatus(online ? 'SENSOR ACTIVE' : 'SENSOR OFFLINE', online ? 'is-verified' : 'is-error');
   }
 
+
+  // Runs the start kiosk fingerprint polling operation.
   function startKioskFingerprintPolling(sectionId) {
     if (KIOSK_FINGERPRINT_STOP) {
       KIOSK_FINGERPRINT_STOP();
@@ -2510,6 +2630,8 @@
     }
   }
 
+
+  // Runs the handle kiosk fingerprint event operation.
   function handleKioskFingerprintEvent(event) {
     if (!CURRENT_KIOSK_ASSIGNMENT || !event) return;
     var response = event.response || {};
@@ -2676,12 +2798,16 @@
     KIOSK_FEEDBACK_RESET_TIMER = setTimeout(resetKioskFingerprintFeedback, 4500);
   }
 
+
+  // Runs the attendance date operation.
   function attendanceDate(record) {
     if (record.date) return String(record.date).slice(0, 10);
     if (record.created_at) return PHT.getPhilippineDate(record.created_at);
     return dstr(new Date());
   }
 
+
+  // Runs the find student profile for checkin operation.
   function findStudentProfileForCheckin(record) {
     record = record || {};
     var student = record.students || {};
@@ -2695,6 +2821,8 @@
     })[0] || null;
   }
 
+
+  // Runs the normalize kiosk checkin operation.
   function normalizeKioskCheckin(record, methodOverride) {
     record = record || {};
     var student = record.students || {};
@@ -2744,6 +2872,8 @@
     };
   }
 
+
+  // Runs the open kiosk student info modal operation.
   function openKioskStudentInfoModal(checkin) {
     if (!checkin) return;
     var profile = findStudentProfileForCheckin({
@@ -2794,6 +2924,8 @@
     DG.showModal();
   }
 
+
+  // Runs the render kiosk recent checkins operation.
   function renderKioskRecentCheckins() {
     var list = $('#kiosk-recent-checkins');
     var empty = $('#kiosk-recent-empty');
@@ -2824,6 +2956,8 @@
     }).join('');
   }
 
+
+  // Runs the remember kiosk checkin operation.
   function rememberKioskCheckin(record, methodOverride, event, pending) {
     record = Object.assign({}, record || {});
     if (event && !record.assignment_id && event.response && event.response.assignment_id) {
@@ -2852,6 +2986,8 @@
     return checkin;
   }
 
+
+  // Runs the remove kiosk pending checkin operation.
   function removeKioskPendingCheckin(eventId) {
     if (!eventId) return;
     var index = KIOSK_RECENT_CHECKINS.findIndex(function (checkin) {
@@ -2863,6 +2999,8 @@
     renderKioskRecentCheckins();
   }
 
+
+  // Runs the start kiosk attendance polling operation.
   function startKioskAttendancePolling(assignmentId) {
     if (KIOSK_ATTENDANCE_STOP) KIOSK_ATTENDANCE_STOP();
     if (KIOSK_ATTENDANCE_TIMER) clearTimeout(KIOSK_ATTENDANCE_TIMER);
@@ -2883,6 +3021,8 @@
     var kioskStartedAt = Date.now();
     setKioskCameraStatus('CONNECTING CAMERA', '');
 
+
+    // Runs the render kiosk camera status operation.
     function renderKioskCameraStatus() {
       if (!camEnabled) {
         setKioskCameraStatus('CAMERA OFF', '');
@@ -2901,6 +3041,8 @@
       }
     }
 
+
+    // Runs the reset kiosk camera feedback operation.
     function resetKioskCameraFeedback() {
       if (KIOSK_CAM_FEEDBACK_TIMER) {
         clearTimeout(KIOSK_CAM_FEEDBACK_TIMER);
@@ -2923,6 +3065,8 @@
       setKioskFeedback('standby');
     }
 
+
+    // Runs the handle kiosk camera event operation.
     function handleKioskCameraEvent(evt) {
       if (!evt || stopped || !camEnabled) return;
       var camResult = $('#kiosk-cam-result');
@@ -3043,6 +3187,8 @@
     var camStreamTokenController = null;
     var camCommandController = null;
 
+
+    // Runs the render kiosk camera toggle operation.
     function renderKioskCameraToggle() {
       if (camToggleButton) {
         camToggleButton.setAttribute('aria-pressed', String(camEnabled));
@@ -3064,6 +3210,8 @@
       }
     }
 
+
+    // Runs the show kiosk camera placeholder operation.
     function showKioskCameraPlaceholder(message, showRetry) {
       if (camPlaceholder) {
         camPlaceholder.hidden = false;
@@ -3073,6 +3221,8 @@
       if (camRetryButton) camRetryButton.hidden = !showRetry;
     }
 
+
+    // Runs the hide kiosk camera placeholder operation.
     function hideKioskCameraPlaceholder() {
       if (camPlaceholder) {
         camPlaceholder.hidden = true;
@@ -3081,6 +3231,8 @@
       if (camRetryButton) camRetryButton.hidden = true;
     }
 
+
+    // Runs the send kiosk camera command operation.
     function sendKioskCameraCommand(command) {
       camCommandGeneration += 1;
       var commandGeneration = camCommandGeneration;
@@ -3107,6 +3259,8 @@
       });
     }
 
+
+    // Runs the stop kiosk stream operation.
     function stopKioskStream() {
       camStreamGeneration += 1;
       if (camStreamTokenController) {
@@ -3122,6 +3276,8 @@
       if (camViewport) camViewport.classList.remove('has-live-stream');
     }
 
+
+    // Runs the attach kiosk stream operation.
     function attachKioskStream() {
       if (!camStreamImg || camEventsStopped || !camEnabled || camStreamPending || Date.now() < camStreamRetryAt) return;
       camStreamPending = true;
@@ -3206,6 +3362,8 @@
       };
     }
 
+
+    // Runs the poll camera events operation.
     function pollCameraEvents() {
       if (camEventsStopped || stopped || !camEnabled) return;
       var pollGeneration = camEventsGeneration;
@@ -3253,6 +3411,8 @@
     }
     pollCameraEvents();
 
+
+    // Runs the set kiosk camera enabled operation.
     function setKioskCameraEnabled(enabled) {
       if (camEnabled === enabled || camEventsStopped) return;
       camEnabled = enabled;
@@ -3376,6 +3536,8 @@
       KIOSK_CAMERA_STOP = null;
     };
 
+
+    // Runs the poll operation.
     function poll() {
       if (stopped) return;
       if (document.hidden) {
@@ -3429,6 +3591,8 @@
     };
   }
 
+
+  // Runs the attendance session api operation.
   function attendanceSessionApi(action, assignmentId, keepalive) {
     if (!assignmentId) return Promise.resolve(null);
     var headers = { 'Content-Type': 'application/json' };
@@ -3452,6 +3616,8 @@
     });
   }
 
+
+  // Runs the open attendance kiosk operation.
   function openAttendanceKiosk(assignmentId) {
     var assignment = (AUTH.assignments || []).concat(SCHEDULES || []).filter(function (a) {
       return String(a.id) === String(assignmentId) || String(a.assignment_id) === String(assignmentId);
@@ -3705,6 +3871,8 @@
     var kioskFlashBusy = false;
     var kioskFlashRequestSequence = 0;
 
+
+    // Runs the render kiosk flash button operation.
     function renderKioskFlashButton() {
       if (!kioskFlashButton) return;
       kioskFlashButton.classList.toggle('is-on', kioskFlashEnabled);
@@ -3715,6 +3883,8 @@
       if (label) label.textContent = kioskFlashBusy ? 'Flash…' : (kioskFlashEnabled ? 'Flash: On' : 'Flash: Off');
     }
 
+
+    // Runs the request kiosk flash operation.
     function requestKioskFlash(enabled, keepalive) {
       return cameraApi('devices/' + encodeURIComponent(CAMERA_DEVICE_ID) + '/flash', {
         method: 'POST',
@@ -3728,6 +3898,8 @@
       });
     }
 
+
+    // Runs the turn off kiosk flash operation.
     function turnOffKioskFlash(keepalive) {
       kioskFlashRequestSequence += 1;
       kioskFlashEnabled = false;
@@ -3797,11 +3969,11 @@
       };
     }
 
-    // Start clock timer
+
     if (KIOSK_TIMER) clearInterval(KIOSK_TIMER);
     KIOSK_TIMER = setInterval(updateKioskClock, 1000);
 
-    // Event listeners
+
     var btnBack = $('#kiosk-btn-back');
     if (btnBack) {
       btnBack.onclick = function () {
@@ -3874,6 +4046,8 @@
     });
   }
 
+
+  // Runs the close attendance kiosk operation.
   function closeAttendanceKiosk() {
     if (CURRENT_KIOSK_ASSIGNMENT) {
       var closingAssignmentId = CURRENT_KIOSK_ASSIGNMENT.id || CURRENT_KIOSK_ASSIGNMENT.assignment_id;
@@ -3920,6 +4094,8 @@
     go('schedule');
   }
 
+
+  // Runs the stop kiosk media operation.
   function stopKioskMedia() {
     var kioskOverlay = $('#kiosk-overlay');
     if (!kioskOverlay) return;
@@ -3932,6 +4108,8 @@
     });
   }
 
+
+  // Runs the load schedule settings operation.
   function loadScheduleSettings() {
     apiJSON('schedule.php')
       .then(function (rows) {
@@ -3952,11 +4130,13 @@
       });
   }
 
-  /* 6. Reports View (FR-34 to FR-38) */
+
   var REP_PAGE = 1;
   var REP_PAGE_SIZE = 10;
   var LAST_REP_DATA = { rows: [], range: '', repType: 'Daily' };
 
+
+  // Runs the render rep pagination operation.
   function renderRepPagination(currentPage, totalPages, total, startEntry, endEntry) {
     if (total === 0) {
       return (
@@ -4019,6 +4199,8 @@
     );
   }
 
+
+  // Runs the render rep table operation.
   function renderRepTable() {
     var tbEl = $('#tb');
     if (!tbEl) return;
@@ -4058,6 +4240,8 @@
       renderRepPagination(REP_PAGE, totalPages, total, startEntry, endEntry);
   }
 
+
+  // Runs the render rep operation.
   function renderRep() {
     REP_PAGE = 1;
     var viewEl = $('#view');
@@ -4088,6 +4272,8 @@
     fetchReportData();
   }
 
+
+  // Runs the fetch report data operation.
   function fetchReportData(logGeneration) {
     var tbEl = $('#tb');
     if (!tbEl) return;
@@ -4128,7 +4314,7 @@
     });
   }
 
-  /* ---- View Router ---- */
+
   var VIEW_RENDERERS = {
     dash: renderDash,
     stu: renderStu,
@@ -4142,6 +4328,8 @@
   };
 
   var FINGERPRINT_EVENT_STOP = null;
+
+  // Runs the start live poll operation.
   function startLivePoll() {
     stopLivePoll();
     FINGERPRINT_EVENT_STOP = window.startFingerprintScanPolling(function (event) {
@@ -4163,6 +4351,8 @@
     }, 5000);
   }
 
+
+  // Runs the stop live poll operation.
   function stopLivePoll() {
     if (LIVE_TIMER) {
       clearInterval(LIVE_TIMER);
@@ -4179,6 +4369,8 @@
   var sideCloseBtn = $('#side-close-btn');
   var sideBackdrop = $('#side-backdrop');
 
+
+  // Runs the open mobile nav operation.
   function openMobileNav() {
     if (!sideEl) return;
     sideEl.classList.add('is-open');
@@ -4187,6 +4379,8 @@
     if (menuBtn) menuBtn.setAttribute('aria-expanded', 'true');
   }
 
+
+  // Runs the close mobile nav operation.
   function closeMobileNav() {
     if (!sideEl) return;
     sideEl.classList.remove('is-open');
@@ -4217,6 +4411,8 @@
     else if (desktopMq.addListener) desktopMq.addListener(onDesktopMq);
   }
 
+
+  // Runs the go operation.
   function go(viewName, query, extraFilters) {
     closeMobileNav();
     if (V === 'bio' && viewName !== 'bio' && typeof activeFaceFlashOff === 'function') {
@@ -4241,6 +4437,8 @@
     window.scrollTo(0, 0);
   }
 
+
+  // Runs the nav icon operation.
   function navIcon(id) {
     var paths = {
       dash: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
@@ -4253,6 +4451,8 @@
     return '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[id] || '') + '</svg>';
   }
 
+
+  // Runs the render navigation operation.
   function renderNavigation() {
     $('#nav').innerHTML = '<span class="nav-section-label">Main menu</span>' + NAV.map(function (n) {
       return (
@@ -4299,11 +4499,13 @@
     });
   }
 
-  /* ---- Form Dialog Helper ---- */
+
   var DG = $('#dlg');
   var DF = $('#df');
   var dialogCallback = null;
 
+
+  // Runs the to title case operation.
   function toTitleCase(value) {
     if (value === undefined || value === null) return '';
     var cleaned = String(value).trim().replace(/\s+/g, ' ');
@@ -4330,6 +4532,8 @@
     device_name: true
   };
 
+
+  // Runs the bind title case inputs operation.
   function bindTitleCaseInputs(formEl) {
     if (!formEl || formEl._titleCaseBound) return;
     formEl._titleCaseBound = true;
@@ -4345,6 +4549,8 @@
     });
   }
 
+
+  // Runs the open form operation.
   function openForm(title, fields, onSubmit) {
     $('#dt').textContent = title;
     dialogCallback = onSubmit;
@@ -4422,7 +4628,7 @@
     }
   });
 
-  /* ---- Biometric Registration for Teacher (FR-10, FR-11, FR-16, FR-17, FR-40) ---- */
+
   var RG = $('#rg'),
     RB = $('#rb'),
     RS = null,
@@ -4436,6 +4642,8 @@
   var stopActiveCamFeed = null;
   var activeFaceFlashOff = null;
 
+
+  // Runs the get camera auth token operation.
   function getCameraAuthToken() {
     var session = AUTH;
     try {
@@ -4444,8 +4652,12 @@
     return (session && (session.token || session.auth_access_token)) || '';
   }
 
+
+  // Runs the camera api operation.
   function cameraApi(path, opts) {
     opts = opts || {};
+
+    // Runs the send request operation.
     function sendRequest(token) {
       var headers = Object.assign({}, opts.headers || {});
       if (token) {
@@ -4477,6 +4689,8 @@
     if (typeof activeFaceFlashOff === 'function') activeFaceFlashOff(true);
   });
 
+
+  // Runs the stop cam operation.
   function stopCam() {
     if (typeof stopActiveCamFeed === 'function') {
       stopActiveCamFeed();
@@ -4500,6 +4714,8 @@
     });
   }
 
+
+  // Runs the face reg operation.
   function faceReg(studentId) {
     apiJSON('students.php?id=' + studentId).then(function (stu) {
       var n = 0;
@@ -4558,6 +4774,8 @@
       var overlayText = $('#cam-overlay-text');
       var capturedBox = $('#cam-captured-box');
 
+
+      // Runs the render flash button operation.
       function renderFlashButton() {
         if (!flashButton) return;
         flashButton.classList.toggle('is-on', flashEnabled);
@@ -4568,6 +4786,8 @@
         if (label) label.textContent = flashBusy ? 'Flash…' : (flashEnabled ? 'Flash: On' : 'Flash: Off');
       }
 
+
+      // Runs the request flash state operation.
       function requestFlashState(enabled, keepalive) {
         return cameraApi('devices/' + encodeURIComponent(CAMERA_DEVICE_ID) + '/flash', {
           method: 'POST',
@@ -4583,6 +4803,8 @@
         });
       }
 
+
+      // Runs the best effort flash off operation.
       function bestEffortFlashOff(keepalive) {
         requestFlashState(false, keepalive).catch(function () { });
       }
@@ -4609,6 +4831,8 @@
       };
       renderFlashButton();
 
+
+      // Runs the stop stream operation.
       function stopStream() {
         streamAttachGeneration += 1;
         if (camImg) {
@@ -4619,6 +4843,8 @@
         streamRetryAt = 0;
       }
 
+
+      // Runs the recover stalled stream operation.
       function recoverStalledStream() {
         if (!streamAttachPending) return;
         const stalledMs = Date.now() - streamRequestedAt;
@@ -4629,6 +4855,8 @@
         streamRetryAt = Date.now() + 1500;
       }
 
+
+      // Runs the attach stream operation.
       function attachStream() {
         if (dialogClosed || RP.done || !camImg || streamAttachPending || Date.now() < streamRetryAt) return;
         var attachGeneration = ++streamAttachGeneration;
@@ -4660,6 +4888,8 @@
           });
       }
 
+
+      // Runs the teardown preview operation.
       function teardownPreview(keepIncompleteSession) {
         bestEffortFlashOff(true);
         if (statusTimer) {
@@ -4714,6 +4944,8 @@
         if (overlayText) overlayText.textContent = 'Live video interrupted — reconnecting…';
       };
 
+
+      // Runs the show offline state operation.
       function showOfflineState() {
         sensorOnline = false;
         if (!capturing && !(RP && RP.done)) {
@@ -4728,6 +4960,8 @@
         if (!(RP && RP.done)) m.textContent = CAMERA_OFFLINE_MSG;
       }
 
+
+      // Runs the poll camera status operation.
       function pollCameraStatus() {
         if (dialogClosed || (RP && RP.done)) return;
         recoverStalledStream();
@@ -4895,6 +5129,8 @@
     });
   }
 
+
+  // Runs the fp reg operation.
   function fpReg(studentId) {
     apiJSON('students.php?id=' + studentId).then(function (stu) {
       RG.classList.remove('modal-face');
@@ -4922,10 +5158,14 @@
       var enrollmentId = null;
       var pollTimer = null;
       var dialogClosed = false;
+
+      // Runs the stop polling operation.
       function stopPolling() {
         if (pollTimer) clearTimeout(pollTimer);
         pollTimer = null;
       }
+
+      // Runs the poll enrollment operation.
       function pollEnrollment() {
         if (!enrollmentId) return;
         window.fingerprintApi('enrollments/' + encodeURIComponent(enrollmentId)).then(function (state) {
@@ -5023,7 +5263,7 @@
     });
   }
 
-  /* ---- Action Handlers ---- */
+
   var ACTIONS = {
     startKiosk: function (assignmentId) {
       openAttendanceKiosk(assignmentId);
@@ -5345,12 +5585,16 @@
 
             return new Promise(function (resolve, reject) {
               var settled = false;
+
+              // Runs the finish operation.
               function finish(fn, arg) {
                 if (settled) return;
                 settled = true;
                 DG.removeEventListener('close', onDialogClose);
                 fn(arg);
               }
+
+              // Runs the on dialog close operation.
               function onDialogClose() {
                 finish(resolve);
               }
@@ -5458,7 +5702,9 @@
     }
   };
 
-  /* ---- Event Delegation ---- */
+
+
+  // Runs the on filter input operation.
   function onFilterInput(ev) {
     var target = ev.target;
     if (target && target.dataset && target.dataset.f) {
@@ -5623,7 +5869,7 @@
     if (ev.target === DG) DG.close();
   });
 
-  /* ---- Initial Load ---- */
+
   var kioskParams = new URLSearchParams(window.location.search);
   var startKioskOnLoad = kioskParams.get('start_kiosk') === '1';
   var initialKioskAssignmentId = kioskParams.get('assignment_id');

@@ -1,6 +1,4 @@
--- Align public.archived_users with public.users by adding password_changed_at
--- so archived teacher accounts preserve password_changed_at across archive/restore.
-
+-- Database migration: updates the schema while preserving existing attendance data.
 BEGIN;
 
 ALTER TABLE public.archived_users
